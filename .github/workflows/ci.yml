@@ -71,7 +71,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: docker build --platform linux/amd64 --build-arg SOURCE_REVISION="$GITHUB_SHA" --build-arg VERSION="$VERSION" --tag "kql-validator:$GITHUB_SHA" .
       - name: Scan container
-        uses: anchore/scan-action@27805bf3b4e84b4a5c980df22ed233c00390a439 # v7.4.2
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           image: kql-validator:${{ github.sha }}
           fail-build: true
