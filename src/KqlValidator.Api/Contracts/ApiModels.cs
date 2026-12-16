@@ -131,13 +131,13 @@ public sealed record EnvironmentSummary(
 
 public sealed record SchemaSearchResponse(
     IReadOnlyList<SchemaSearchResult> Items,
-    string? NextCursor);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? NextCursor);
 
 public sealed record SchemaSearchResult(
     string Kind,
     string Name,
-    string? Parent,
-    string? Type,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? Parent,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? Type,
     string Environment);
 
 public sealed record ServiceDiscovery(

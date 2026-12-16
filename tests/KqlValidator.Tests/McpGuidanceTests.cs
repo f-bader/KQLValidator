@@ -195,6 +195,76 @@ public sealed class McpGuidanceTests(WebApplicationFactory<Program> factory) : I
     }
 
     [Fact]
+    public async Task Schema_search_returns_required_fields_even_when_null()
+    {
+        var discovery = await Request("tools/list", new { });
+        var tool = discovery.GetProperty("tools").EnumerateArray()
+            .Single(tool => tool.GetProperty("name").GetString() == "search_kql_schema");
+        var schema = tool.GetProperty("outputSchema");
+        var itemSchema = schema.GetProperty("properties").GetProperty("items").GetProperty("items");
+        Assert.Equal(new[] { "items", "nextCursor" }, Required(schema));
+        Assert.Equal(new[] { "environment", "kind", "name", "parent", "type" }, Required(itemSchema));
+
+        var tables = await Search("xdr", "table", "DeviceProcessEvents");
+        Assert.Null(tables.NextCursor);
+        Assert.Equal("DeviceProcessEvents", Assert.Single(tables.Items).GetProperty("name").GetString());
+
+        var functions = await Search("unified", "function", "FileProfile");
+        Assert.Null(functions.NextCursor);
+        var function = Assert.Single(functions.Items);
+        Assert.Equal("FileProfile", function.GetProperty("name").GetString());
+        Assert.Equal("tabular", function.GetProperty("type").GetString());
+
+        var columns = await Search("xdr", "column", "ProcessUniqueId");
+        Assert.Null(columns.NextCursor);
+        Assert.Contains(columns.Items, item => item.GetProperty("parent").GetString() == "DeviceProcessEvents"
+            && item.GetProperty("name").GetString() == "ProcessUniqueId" && item.GetProperty("type").GetString() == "string");
+
+        var empty = await Search("xdr", "table", "MissingCatalogTable");
+        Assert.Empty(empty.Items);
+        Assert.Null(empty.NextCursor);
+
+        static string[] Required(JsonElement schema) =>
+            schema.GetProperty("required").EnumerateArray().Select(property => property.GetString()!).Order().ToArray();
+    }
+
+    [Fact]
+    public async Task Schema_search_returns_a_cursor_until_the_last_page()
+    {
+        var all = await Search("sentinel", "table", "Sign");
+        Assert.Null(all.NextCursor);
+        Assert.True(all.Items.Length > 1);
+        string? cursor = null;
+        for (var i = 0; i < all.Items.Length; i++)
+        {
+            if (i > 0)
+                Assert.False(string.IsNullOrEmpty(cursor));
+            var page = await Search("sentinel", "table", "Sign", limit: 1, cursor: cursor);
+            Assert.Equal(all.Items[i].GetProperty("name").GetString(), Assert.Single(page.Items).GetProperty("name").GetString());
+            cursor = page.NextCursor;
+        }
+        Assert.Null(cursor);
+    }
+
+    private async Task<(JsonElement[] Items, string? NextCursor)> Search(
+        string environment, string kind, string query, int limit = 100, string? cursor = null)
+    {
+        var result = await Request("tools/call", new { name = "search_kql_schema", arguments = new { environment, kind, query, limit, cursor } });
+        Assert.False(result.TryGetProperty("isError", out var error) && error.GetBoolean(), result.ToString());
+        var content = result.GetProperty("structuredContent");
+        var items = content.GetProperty("items").EnumerateArray().ToArray();
+        foreach (var item in items)
+        {
+            Assert.Equal(kind, item.GetProperty("kind").GetString());
+            Assert.Equal(environment, item.GetProperty("environment").GetString(), ignoreCase: true);
+            Assert.False(string.IsNullOrEmpty(item.GetProperty("name").GetString()));
+            Assert.Equal(kind == "column" ? JsonValueKind.String : JsonValueKind.Null, item.GetProperty("parent").ValueKind);
+            Assert.Equal(kind == "table" ? JsonValueKind.Null : JsonValueKind.String, item.GetProperty("type").ValueKind);
+        }
+        return (items, content.GetProperty("nextCursor").GetString());
+    }
+
+    [Fact]
     public async Task Relation_discovery_returns_guidance_without_executing_queries()
     {
         var result = await Call("get_kql_column_relations", new { environment = "xdr", table = "EntraIdSignInEvents", column = "UniqueTokenId" });
