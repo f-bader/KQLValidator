@@ -5937,6 +5937,10 @@
           "type": "string"
         },
         {
+          "name": "DirectMembershipIds",
+          "type": "dynamic"
+        },
+        {
           "name": "DistinguishedName",
           "type": "string"
         },
