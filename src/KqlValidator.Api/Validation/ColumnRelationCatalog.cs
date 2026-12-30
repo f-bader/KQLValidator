@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -21,7 +22,10 @@ public sealed class ColumnRelationCatalog
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly Snapshot snapshot;
     private readonly string hash;
-    private readonly IReadOnlyDictionary<string, string[]> familiesByEndpoint;
+    private readonly FrozenDictionary<string, string[]> familiesByEndpoint;
+    private readonly FrozenDictionary<string, string> familyLabels;
+    private readonly FrozenDictionary<string, ColumnRelation[]> relationsByTable;
+    private readonly FrozenSet<(string Left, string Right)> relationPairs;
 
     public ColumnRelationCatalog(string path, bool required = true)
     {
@@ -49,18 +53,40 @@ public sealed class ColumnRelationCatalog
             }
         }
         familiesByEndpoint = snapshot.Relations.SelectMany(r => new[] { (r.From, r.Family), (r.To, r.Family) })
-            .GroupBy(x => Key(x.Item1)).ToDictionary(g => g.Key, g => g.Select(x => x.Family).Distinct().ToArray());
+            .GroupBy(x => Key(x.Item1)).ToFrozenDictionary(g => g.Key, g => g.Select(x => x.Family).Distinct().ToArray(), StringComparer.Ordinal);
+        familyLabels = snapshot.Families.ToFrozenDictionary(f => f.Id, f => f.Label, StringComparer.Ordinal);
+        relationsByTable = snapshot.Relations
+            .SelectMany(r => r.From.Table.Equals(r.To.Table, StringComparison.OrdinalIgnoreCase)
+                ? new[] { (r.From.Table, Relation: r) }
+                : new[] { (r.From.Table, Relation: r), (r.To.Table, Relation: r) })
+            .GroupBy(x => x.Table, StringComparer.OrdinalIgnoreCase)
+            .ToFrozenDictionary(
+                g => g.Key,
+                g => g.Select(x => x.Relation).OrderBy(r => r.Id, StringComparer.Ordinal).ToArray(),
+                StringComparer.OrdinalIgnoreCase);
+        var pairs = new HashSet<(string Left, string Right)>();
+        foreach (var relation in snapshot.Relations)
+        {
+            var fromKey = Key(relation.From);
+            var toKey = Key(relation.To);
+            pairs.Add((fromKey, toKey));
+            pairs.Add((toKey, fromKey));
+        }
+        relationPairs = pairs.ToFrozenSet();
     }
 
     public IReadOnlyList<ColumnRelation> Relations => snapshot.Relations;
     public IReadOnlyList<string> Families(ColumnRelationEndpoint endpoint) => familiesByEndpoint.GetValueOrDefault(Key(endpoint)) ?? [];
-    public string FamilyLabel(string family) => snapshot.Families.FirstOrDefault(f => f.Id == family)?.Label ?? family;
+    public string FamilyLabel(string family) => familyLabels.GetValueOrDefault(family) ?? family;
+    public bool HasRelation(ColumnRelationEndpoint left, ColumnRelationEndpoint right) => relationPairs.Contains((Key(left), Key(right)));
 
     public ColumnRelationResponse Get(EnvironmentSchema schema, string table, string? column = null)
     {
-        var items = snapshot.Relations.Where(r => Available(schema, r.From) && Available(schema, r.To))
+        var candidates = relationsByTable.GetValueOrDefault(table) ?? [];
+        var items = candidates
             .Where(r => Matches(r.From, table, column) || Matches(r.To, table, column))
-            .OrderBy(r => r.Id, StringComparer.Ordinal).ToArray();
+            .Where(r => Available(schema, r.From) && Available(schema, r.To))
+            .ToArray();
         var used = items.Select(r => r.Family).ToHashSet(StringComparer.Ordinal);
         return new(snapshot.Version, SourceUrl, hash, snapshot.Families.Where(f => used.Contains(f.Id)).ToArray(), items);
     }

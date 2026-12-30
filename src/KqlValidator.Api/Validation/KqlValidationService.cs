@@ -474,7 +474,7 @@ internal static class EnumerableExtensions
 
 internal static class ThisAssembly
 {
-    public static string Version =>
+    public static string Version { get; } =
         typeof(ThisAssembly).Assembly
             .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
             .OfType<System.Reflection.AssemblyInformationalVersionAttribute>()

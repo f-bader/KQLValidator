@@ -57,61 +57,52 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     foreach (var network in knownNetworks)
         options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
 });
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.OnRejected = (context, _) =>
+builder.Services.AddRateLimiter();
+builder.Services.AddOptions<RateLimiterOptions>()
+    .Configure<IConfiguration, IHostEnvironment>((options, configuration, environment) =>
     {
-        context.HttpContext.Response.Headers.RetryAfter = "1";
-        return ValueTask.CompletedTask;
-    };
-    static TimeSpan ReplenishmentPeriod(IConfiguration configuration) =>
-        TimeSpan.FromSeconds(configuration.GetValue<int?>("RateLimiting:ReplenishmentPeriodSeconds") ?? 1);
-    options.AddPolicy("public-api", context =>
-    {
-        var configuration = context.RequestServices.GetRequiredService<IConfiguration>();
-        var environment = context.RequestServices.GetRequiredService<IHostEnvironment>();
+        options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+        options.OnRejected = (context, _) =>
+        {
+            context.HttpContext.Response.Headers.RetryAfter = "1";
+            return ValueTask.CompletedTask;
+        };
+        var replenishmentPeriod = TimeSpan.FromSeconds(configuration.GetValue<int?>("RateLimiting:ReplenishmentPeriodSeconds") ?? 1);
         var tokenLimit = configuration.GetValue<int?>("RateLimiting:TokenLimit")
             ?? (environment.IsDevelopment() ? 100 : 10);
         var tokensPerSecond = configuration.GetValue<int?>("RateLimiting:TokensPerSecond") ?? 1;
-        return
-        RateLimitPartition.GetTokenBucketLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            _ => new TokenBucketRateLimiterOptions
-            {
-                TokenLimit = tokenLimit,
-                TokensPerPeriod = tokensPerSecond,
-                ReplenishmentPeriod = ReplenishmentPeriod(configuration),
-                AutoReplenishment = true,
-                QueueLimit = 0,
-            });
-    });
-    // Per-address partitions are spoofable when forwarded headers are trusted and idle
-    // partitions are purged but still cost memory while active, so a single global bucket
-    // bounds total throughput no matter how many partitions a caller manufactures.
-    // Health probes stay exempt so an attack cannot starve the container probes.
-    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-    {
-        if (context.Request.Path.StartsWithSegments("/health"))
-            return RateLimitPartition.GetNoLimiter("health");
-
-        var configuration = context.RequestServices.GetRequiredService<IConfiguration>();
-        var environment = context.RequestServices.GetRequiredService<IHostEnvironment>();
-        var tokenLimit = configuration.GetValue<int?>("RateLimiting:GlobalTokenLimit")
+        var globalTokenLimit = configuration.GetValue<int?>("RateLimiting:GlobalTokenLimit")
             ?? (environment.IsDevelopment() ? 10_000 : 100);
-        var tokensPerSecond = configuration.GetValue<int?>("RateLimiting:GlobalTokensPerSecond") ?? 25;
-        return RateLimitPartition.GetTokenBucketLimiter(
-            "global",
-            _ => new TokenBucketRateLimiterOptions
-            {
-                TokenLimit = tokenLimit,
-                TokensPerPeriod = tokensPerSecond,
-                ReplenishmentPeriod = ReplenishmentPeriod(configuration),
-                AutoReplenishment = true,
-                QueueLimit = 0,
-            });
+        var globalTokensPerSecond = configuration.GetValue<int?>("RateLimiting:GlobalTokensPerSecond") ?? 25;
+        var publicPolicyOptions = new TokenBucketRateLimiterOptions
+        {
+            TokenLimit = tokenLimit,
+            TokensPerPeriod = tokensPerSecond,
+            ReplenishmentPeriod = replenishmentPeriod,
+            AutoReplenishment = true,
+            QueueLimit = 0,
+        };
+        var globalPolicyOptions = new TokenBucketRateLimiterOptions
+        {
+            TokenLimit = globalTokenLimit,
+            TokensPerPeriod = globalTokensPerSecond,
+            ReplenishmentPeriod = replenishmentPeriod,
+            AutoReplenishment = true,
+            QueueLimit = 0,
+        };
+        options.AddPolicy("public-api", context =>
+            RateLimitPartition.GetTokenBucketLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => publicPolicyOptions));
+        // Per-address partitions are spoofable when forwarded headers are trusted and idle
+        // partitions are purged but still cost memory while active, so a single global bucket
+        // bounds total throughput no matter how many partitions a caller manufactures.
+        // Health probes stay exempt so an attack cannot starve the container probes.
+        options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+            context.Request.Path.StartsWithSegments("/health")
+                ? RateLimitPartition.GetNoLimiter("health")
+                : RateLimitPartition.GetTokenBucketLimiter("global", _ => globalPolicyOptions));
     });
-});
 builder.Services.AddMcpServer(options =>
     {
         options.ServerInfo = new() { Name = "kql-validator", Version = ThisAssembly.Version };
