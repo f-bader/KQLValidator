@@ -198,9 +198,23 @@ static async Task<JsonObject> LoadManifestAsync(string path) =>
 static void UpsertManifestSource(JsonObject manifest, string url, JsonObject content)
 {
     var sources = manifest["sources"] as JsonArray ?? new JsonArray();
-    foreach (var existing in sources.Where(n => n?["url"]?.GetValue<string>() == url).ToArray())
-        sources.Remove(existing);
-    sources.Add(Source(url, content));
+    var updated = Source(url, content);
+    var replaced = false;
+    for (var i = 0; i < sources.Count; i++)
+    {
+        if (sources[i]?["url"]?.GetValue<string>() != url) continue;
+        if (!replaced)
+        {
+            sources[i] = updated;
+            replaced = true;
+        }
+        else
+        {
+            sources.RemoveAt(i--);
+        }
+    }
+    if (!replaced)
+        sources.Add(updated);
     if (sources.Parent is null) manifest["sources"] = sources;
 }
 
