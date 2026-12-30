@@ -250,6 +250,24 @@ public sealed class ApiTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Fact]
+    public async Task Status_static_files_are_subject_to_global_rate_limit()
+    {
+        using var configured = factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
+            configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["RateLimiting:GlobalTokenLimit"] = "1",
+                ["RateLimiting:GlobalTokensPerSecond"] = "1",
+                ["RateLimiting:ReplenishmentPeriodSeconds"] = "3600",
+            })));
+        using var limitedClient = configured.CreateClient();
+
+        Assert.Equal(HttpStatusCode.OK, (await limitedClient.GetAsync("/status/site.css", TestContext.Current.CancellationToken)).StatusCode);
+        var rejected = await limitedClient.GetAsync("/status/site.css", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.TooManyRequests, rejected.StatusCode);
+        Assert.Equal("noindex, nofollow, noarchive", rejected.Headers.GetValues("X-Robots-Tag").Single());
+    }
+
+    [Fact]
     public async Task Oversized_query_returns_problem_details_400()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
