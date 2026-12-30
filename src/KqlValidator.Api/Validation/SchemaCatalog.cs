@@ -9,6 +9,7 @@ namespace KqlValidator.Validation;
 public sealed class SchemaCatalog
 {
     private readonly IReadOnlyDictionary<KqlEnvironment, EnvironmentSchema> schemas;
+    private readonly IReadOnlyList<EnvironmentSummary> summaries;
     public ColumnRelationCatalog Relations { get; }
     public StructuredColumnCatalog Structures { get; }
     public ColumnObservationCatalog Observations { get; }
@@ -47,23 +48,24 @@ public sealed class SchemaCatalog
             };
         }
         ActionTypes = LoadActionTypes(schemaDirectory);
+        var profiles = Enum.GetValues<LintProfile>().Select(x => x.ToString().ToLowerInvariant()).ToArray();
+        summaries = schemas
+            .Select(pair => new EnvironmentSummary(
+                pair.Key.ToString().ToLowerInvariant(),
+                pair.Value.Version,
+                pair.Value.Tables.Count,
+                pair.Value.Functions.Count,
+                // Every lint profile applies to every environment today; the field exists so
+                // clients can discover valid profile values without hardcoding them.
+                profiles))
+            .ToArray();
     }
 
     public IReadOnlySet<string> ActionTypes { get; }
 
     public EnvironmentSchema Get(KqlEnvironment environment) => schemas[environment];
 
-    public IReadOnlyList<EnvironmentSummary> List() => schemas
-        .Select(pair => new EnvironmentSummary(
-            pair.Key.ToString().ToLowerInvariant(),
-            pair.Value.Version,
-            pair.Value.Tables.Count,
-            pair.Value.Functions.Count,
-            // Every lint profile applies to every environment today; the field exists so
-            // clients can discover valid profile values without hardcoding them.
-            Enum.GetValues<LintProfile>()
-                .Select(x => x.ToString().ToLowerInvariant()).ToArray()))
-        .ToArray();
+    public IReadOnlyList<EnvironmentSummary> List() => summaries;
 
     private static EnvironmentSchema BuildXdr(string schemaDirectory)
     {

@@ -9,20 +9,17 @@ internal sealed class ColumnRelationInspector
 {
     private readonly ColumnRelationCatalog catalog;
     private readonly LintRuleCatalog rules;
-    private readonly Dictionary<ColumnSymbol, Origin> physical = [];
+    private readonly KustoCode code;
     private readonly Dictionary<ColumnSymbol, Origin?> cache = [];
     private readonly CancellationToken cancellationToken;
-    private readonly HashSet<FunctionSymbol> customFunctions;
+    private HashSet<FunctionSymbol>? customFunctions;
 
     public ColumnRelationInspector(ColumnRelationCatalog catalog, LintRuleCatalog rules, KustoCode code, CancellationToken cancellationToken)
     {
         this.catalog = catalog;
         this.rules = rules;
+        this.code = code;
         this.cancellationToken = cancellationToken;
-        customFunctions = code.Globals.Database.Members.OfType<FunctionSymbol>().ToHashSet();
-        foreach (var table in code.Globals.Database.Members.OfType<TableSymbol>())
-            foreach (var column in table.Columns)
-                physical[column] = new(new(table.Name, column.Name));
     }
 
     public IReadOnlyList<ValidationDiagnostic> Analyze(string query, KustoCode code, LintPolicy policy)
@@ -36,6 +33,7 @@ internal sealed class ColumnRelationInspector
                 join.Expression.ResultType is not TableSymbol rightTable)
                 return;
 
+            customFunctions ??= code.Globals.Database.Members.OfType<FunctionSymbol>().ToHashSet();
             var keys = new List<KeyPair>();
             foreach (var condition in on.Expressions)
                 CollectKeys(condition.Element, leftTable, rightTable, keys);
@@ -120,7 +118,7 @@ internal sealed class ColumnRelationInspector
             ElementExpression element => JoinSide(element.Expression, depth + 1),
             SimpleNamedExpression named => JoinSide(named.Expression, depth + 1),
             ParenthesizedExpression p => JoinSide(p.Expression, depth + 1),
-            FunctionCallExpression call when call.ReferencedSymbol is FunctionSymbol function && !customFunctions.Contains(function) =>
+            FunctionCallExpression call when call.ReferencedSymbol is FunctionSymbol function && customFunctions?.Contains(function) != true =>
                 call.ArgumentList.Expressions.Count == 1 && function.Name is "tostring" or "parse_json" or "todynamic" or "tolower" or "toupper"
                     ? JoinSide(call.ArgumentList.Expressions[0].Element, depth + 1)
                     : call.ArgumentList.Expressions.Count == 2 && function.Name == "trim_end"
@@ -153,7 +151,7 @@ internal sealed class ColumnRelationInspector
                 return Append(Resolve(path.Expression, depth + 1, out truncated), selector.SimpleName);
             case ElementExpression element when element.Selector is BracketedExpression bracket && bracket.Expression.ConstantValue is string property:
                 return Append(Resolve(element.Expression, depth + 1, out truncated), property);
-            case FunctionCallExpression call when call.ReferencedSymbol is FunctionSymbol function && !customFunctions.Contains(function):
+            case FunctionCallExpression call when call.ReferencedSymbol is FunctionSymbol function && customFunctions?.Contains(function) != true:
                 var args = call.ArgumentList.Expressions;
                 if (args.Count == 1 && function.Name is "tostring" or "parse_json" or "todynamic" or "tolower" or "toupper")
                 {
@@ -179,9 +177,15 @@ internal sealed class ColumnRelationInspector
             return null;
         }
         truncated = false;
-        if (physical.TryGetValue(column, out var origin)) return origin;
         if (cache.TryGetValue(column, out var cached)) return cached;
+        if (code.Globals.GetTable(column) is { } table)
+        {
+            var tableOrigin = new Origin(new(table.Name, column.Name));
+            cache[column] = tableOrigin;
+            return tableOrigin;
+        }
         cache[column] = null; // Guard recursive symbol sources.
+        Origin? origin;
         if (column.Source is Expression source)
             origin = Resolve(source, depth + 1, out truncated);
         else if (column.OriginalColumns.Count > 0)
@@ -232,9 +236,7 @@ internal sealed class ColumnRelationInspector
         return null;
     }
 
-    private bool KnownRelation(ColumnRelationEndpoint left, ColumnRelationEndpoint right) => catalog.Relations.Any(r =>
-        ColumnRelationCatalog.Same(r.From, left) && ColumnRelationCatalog.Same(r.To, right) ||
-        ColumnRelationCatalog.Same(r.To, left) && ColumnRelationCatalog.Same(r.From, right));
+    private bool KnownRelation(ColumnRelationEndpoint left, ColumnRelationEndpoint right) => catalog.HasRelation(left, right);
     private static bool DeviceKey(ColumnRelationEndpoint endpoint, string table) => endpoint.Path is null &&
         endpoint.Column == "DeviceId" && endpoint.Table.Equals(table, StringComparison.OrdinalIgnoreCase);
     private static Origin? Append(Origin? origin, string path) => origin is null ? null : origin with

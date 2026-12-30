@@ -37,7 +37,9 @@ public sealed class SchemaQueryService
         var schema = GetSchema(environment);
         var known = schema.Tables.GetValueOrDefault(RequireValue(table, "table"));
         if (known is null) return null;
-        var observations = GetObservations(environment, known.Name).Items.ToLookup(e => e.Column, StringComparer.OrdinalIgnoreCase);
+        var items = GetObservations(environment, known.Name).Items;
+        if (items.Count == 0) return known;
+        var observations = items.ToLookup(e => e.Column, StringComparer.OrdinalIgnoreCase);
         return known with
         {
             Columns = known.Columns.Select(c => observations.Contains(c.Name)
@@ -69,9 +71,11 @@ public sealed class SchemaQueryService
         if (normalizedKind is null or "table")
             results = results.Concat(index.Tables);
 
-        var filtered = results.Where(x => string.IsNullOrWhiteSpace(query)
-            || x.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
-            || (x.Parent?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false));
+        var hasQuery = !string.IsNullOrWhiteSpace(query);
+        var filtered = hasQuery
+            ? results.Where(x => x.Name.Contains(query!, StringComparison.OrdinalIgnoreCase)
+                || (x.Parent?.Contains(query!, StringComparison.OrdinalIgnoreCase) ?? false))
+            : results;
 
         var page = filtered.Skip(offset).Take(limit + 1).ToArray();
         var next = page.Length > limit ? EncodeCursor(offset + limit) : null;

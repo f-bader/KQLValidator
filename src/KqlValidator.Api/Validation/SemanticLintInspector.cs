@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -12,6 +13,10 @@ namespace KqlValidator.Validation;
 /// <summary>Advisory checks over bound KQL. Checks skip unknown types and lineage.</summary>
 internal sealed class SemanticLintInspector
 {
+    private static readonly FrozenSet<FunctionSymbol> Builtins = GlobalState.Default.Functions
+        .Concat(GlobalState.Default.Aggregates)
+        .ToFrozenSet();
+
     private readonly LintRuleCatalog rules;
     private readonly ValidateRequest request;
     private readonly LintPolicy policy;
@@ -19,8 +24,6 @@ internal sealed class SemanticLintInspector
     private readonly CancellationToken cancellationToken;
     private readonly ColumnObservationCatalog? observations;
     private readonly List<ValidationDiagnostic> diagnostics = [];
-    private readonly Dictionary<ColumnSymbol, Origin> physical = [];
-    private readonly HashSet<FunctionSymbol> builtins;
     private readonly Dictionary<ColumnSymbol, Origin?> origins = [];
     private readonly List<SyntaxNode> nodes = [];
     private bool containsJoin;
@@ -35,10 +38,6 @@ internal sealed class SemanticLintInspector
         this.code = code;
         this.cancellationToken = cancellationToken;
         this.observations = observations;
-        builtins = code.Globals.Functions.Concat(code.Globals.Aggregates).ToHashSet();
-        foreach (var table in code.Globals.Database.Members.OfType<TableSymbol>())
-            foreach (var column in table.Columns)
-                physical[column] = new(table, column.Name);
     }
 
     public IReadOnlyList<ValidationDiagnostic> Analyze()
@@ -629,9 +628,15 @@ internal sealed class SemanticLintInspector
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (depth > 64) return null;
-        if (physical.TryGetValue(column, out var origin)) return origin;
         if (origins.TryGetValue(column, out var cached)) return cached;
+        if (code.Globals.GetTable(column) is { } table)
+        {
+            var tableOrigin = new Origin(table, column.Name);
+            origins[column] = tableOrigin;
+            return tableOrigin;
+        }
         origins[column] = null;
+        Origin? origin;
         if (column.Source is Expression source) origin = Resolve(source, depth + 1);
         else if (column.OriginalColumns.Count > 0)
         {
@@ -643,7 +648,7 @@ internal sealed class SemanticLintInspector
         return origin;
     }
 
-    private string? Builtin(FunctionCallExpression call) => call.ReferencedSymbol is FunctionSymbol f && builtins.Contains(f) ? f.Name : null;
+    private static string? Builtin(FunctionCallExpression call) => call.ReferencedSymbol is FunctionSymbol f && Builtins.Contains(f) ? f.Name : null;
     private static IReadOnlyList<Expression> Arguments(FunctionCallExpression call) => call.ArgumentList.Expressions.Select(a => a.Element).ToArray();
     private static Expression Unwrap(Expression expression)
     {
