@@ -94,16 +94,16 @@ public static class OfficialXdrTableNormalizer
     private static bool IsIdentifier(string value) => value.All(character => char.IsLetterOrDigit(character) || character == '_');
 
     private static bool IsSupportedType(string value) => value.Trim().ToLowerInvariant() is
-        "int16" or "int32" or "integer" or "int64" or "bigint" or "boolean" or "object" or "array" or
-        "float" or "double" or "decimal" or "date" or "datetime" or "guid" or "timespan" or "dynamic" or "string";
+        "int" or "int16" or "int32" or "integer" or "long" or "int64" or "bigint" or "bool" or "boolean" or "object" or "array" or
+        "real" or "float" or "double" or "decimal" or "date" or "datetime" or "guid" or "timespan" or "dynamic" or "string";
 
     private static string NormalizeType(string type) => type.Trim().ToLowerInvariant() switch
     {
-        "int16" or "int32" or "integer" => "int",
-        "int64" or "bigint" => "long",
-        "boolean" => "bool",
+        "int" or "int16" or "int32" or "integer" => "int",
+        "long" or "int64" or "bigint" => "long",
+        "bool" or "boolean" => "bool",
         "object" or "array" => "dynamic",
-        "float" or "double" or "decimal" => "real",
+        "real" or "float" or "double" or "decimal" => "real",
         "date" or "datetime" => "datetime",
         "guid" => "guid",
         "timespan" => "timespan",
