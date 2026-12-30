@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -88,15 +89,43 @@ public sealed class StructuredColumnCatalog
 
     public static Dictionary<string, string>? ParseDiscriminators(string json)
     {
-        try { return JsonSerializer.Deserialize<Dictionary<string, string>>(json); }
-        catch (JsonException) { throw new ArgumentException("discriminators must be a JSON object of string values."); }
+        const int MaxLength = 4_096;
+        const int MaxEntries = 16;
+        if (json.Length > MaxLength)
+            throw new RequestValidationException("discriminators", "discriminators must be 4,096 characters or fewer.");
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+                throw new RequestValidationException("discriminators", "discriminators must be a JSON object of string values.");
+            var result = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                if (result.Count >= MaxEntries)
+                    throw new RequestValidationException("discriminators", "discriminators must contain at most 16 entries.");
+                if (string.IsNullOrWhiteSpace(property.Name) || property.Value.ValueKind != JsonValueKind.String)
+                    throw new RequestValidationException("discriminators", "discriminators must have nonempty keys and string values.");
+                if (!result.TryAdd(property.Name, property.Value.GetString()!))
+                    throw new RequestValidationException("discriminators", "discriminators must not contain duplicate keys.");
+            }
+            return result;
+        }
+        catch (JsonException)
+        {
+            throw new RequestValidationException("discriminators", "discriminators must be a JSON object of string values.");
+        }
     }
 
     public StructuredDetailResponse Get(EnvironmentSchema schema, string table, string column,
         IReadOnlyDictionary<string, string>? discriminators, bool includeExamples, int limit, string? cursor)
     {
-        if (discriminators is not null && discriminators.Any(d => string.IsNullOrWhiteSpace(d.Key) || d.Value is null))
-            throw new ArgumentException("Discriminators must have nonempty keys and string values.");
+        if (discriminators is not null)
+        {
+            if (discriminators.Count > 16)
+                throw new RequestValidationException("discriminators", "discriminators must contain at most 16 entries.");
+            if (discriminators.Any(d => string.IsNullOrWhiteSpace(d.Key) || d.Value is null))
+                throw new RequestValidationException("discriminators", "Discriminators must have nonempty keys and string values.");
+        }
         var type = Available(schema, table, column);
         var items = type is null ? [] : variants.Where(x => x.Table.Equals(table, StringComparison.OrdinalIgnoreCase) && x.Column.Equals(column, StringComparison.OrdinalIgnoreCase))
             .Select(x => x.Variant).Where(v => discriminators is null || discriminators.All(d => v.Discriminators.TryGetValue(d.Key, out var value) && value == d.Value)).ToArray();
@@ -118,14 +147,13 @@ public sealed class StructuredColumnCatalog
     {
         limit = Math.Clamp(limit, 1, 100);
         var offset = 0;
-        if (cursor is not null)
+        if (!string.IsNullOrWhiteSpace(cursor) && cursor.Length <= 32)
         {
-            try { _ = int.TryParse(Encoding.UTF8.GetString(Convert.FromBase64String(cursor)), out offset); }
+            try { _ = int.TryParse(Encoding.UTF8.GetString(Convert.FromBase64String(cursor)), NumberStyles.None, CultureInfo.InvariantCulture, out offset); }
             catch (FormatException) { }
-            offset = Math.Max(0, offset);
         }
-        var page = items.Skip(offset).Take(limit).ToArray();
-        return (page, offset < items.Length - page.Length ? Convert.ToBase64String(Encoding.UTF8.GetBytes(((long)offset + page.Length).ToString())) : null);
+        var page = offset >= items.Length ? [] : items[offset..Math.Min(items.Length, offset + limit)];
+        return (page, offset < items.Length - page.Length ? Convert.ToBase64String(Encoding.UTF8.GetBytes(((long)offset + page.Length).ToString(CultureInfo.InvariantCulture))) : null);
     }
 
 }

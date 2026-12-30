@@ -151,11 +151,21 @@ public sealed class StructuredColumnTests(WebApplicationFactory<Program> factory
         Assert.False(result.TryGetProperty("isError", out var error) && error.GetBoolean());
         var mcp = result.GetProperty("structuredContent").Deserialize<StructuredDetailResponse>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
         Assert.Equal(JsonSerializer.Serialize(rest), JsonSerializer.Serialize(mcp));
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(route + "?discriminators=invalid", TestContext.Current.CancellationToken)).StatusCode);
+        var invalidJson = await client.GetAsync(route + "?discriminators=invalid", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.BadRequest, invalidJson.StatusCode);
+        Assert.Contains("discriminators", await invalidJson.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(route + "?discriminators=" +
             Uri.EscapeDataString("{\"OperationName\":null}"), TestContext.Current.CancellationToken)).StatusCode);
-        Assert.Throws<ArgumentException>(() => catalog.Structures.Get(catalog.Get(KqlEnvironment.Unified),
+        Assert.Throws<RequestValidationException>(() => catalog.Structures.Get(catalog.Get(KqlEnvironment.Unified),
             "AuditLogs", "AdditionalDetails", new Dictionary<string, string> { ["OperationName"] = null! }, false, 10, null));
+        Assert.Throws<RequestValidationException>(() => StructuredColumnCatalog.ParseDiscriminators("{\"OperationName\":\"A\",\"OperationName\":\"B\"}"));
+        Assert.Throws<RequestValidationException>(() => StructuredColumnCatalog.ParseDiscriminators("{" + new string(' ', 4100) + "}"));
+        var tooMany = Enumerable.Range(0, 17).ToDictionary(i => $"k{i}", i => $"v{i}");
+        Assert.Throws<RequestValidationException>(() => catalog.Structures.Get(catalog.Get(KqlEnvironment.Unified),
+            "AuditLogs", "AdditionalDetails", tooMany, false, 10, null));
+        var hugeCursor = new string('A', 200);
+        var paged = catalog.Structures.List(catalog.Get(KqlEnvironment.Unified), null, null, 1, hugeCursor);
+        Assert.Single(paged.Items);
         var filtered = await client.GetFromJsonAsync<StructuredDetailResponse>(route + "?discriminators=" + Uri.EscapeDataString("{\"OperationName\":\"Add service principal\"}"), TestContext.Current.CancellationToken);
         Assert.NotEmpty(filtered!.Items);
     }
