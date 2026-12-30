@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -8,7 +9,7 @@ namespace KqlValidator.Validation;
 
 public sealed record StructuredCoverage(bool Exhaustive = false, bool AdditionalFieldsPossible = true,
     bool AdditionalVariantsPossible = true, bool FieldPresenceGuaranteed = false);
-public sealed record StructuredVariant(Dictionary<string, string> Discriminators, string Status,
+public sealed record StructuredVariant(IReadOnlyDictionary<string, string> Discriminators, string Status,
     IReadOnlyList<StructuredEntry> Shapes, IReadOnlyList<StructuredKnownAction> KnownActions);
 public sealed record StructuredColumnSummary(string Table, string Column, string KqlType, int VariantCount,
     int ObservedShapeCount, int IllustrativeShapeCount, IReadOnlyList<string> DiscriminatorKeys);
@@ -67,9 +68,15 @@ public sealed class StructuredColumnCatalog
             .OrderBy(c => c.Key, StringComparer.Ordinal)
             .Select(c =>
             {
-                var entries = entriesByTarget[c.Key].OrderBy(e => e.Id, StringComparer.Ordinal).ToArray();
-                var actions = actionsByTarget[c.Key].ToArray();
-                return (c.Table, c.Column, new StructuredVariant(c.Discriminators, Status(entries, true), entries, actions));
+                var frozen = c.Discriminators.ToFrozenDictionary(StringComparer.Ordinal);
+                var entries = entriesByTarget[c.Key]
+                    .OrderBy(e => e.Id, StringComparer.Ordinal)
+                    .Select(e => e with { Discriminators = frozen })
+                    .ToArray();
+                var actions = actionsByTarget[c.Key]
+                    .Select(a => a with { Discriminators = frozen })
+                    .ToArray();
+                return (c.Table, c.Column, new StructuredVariant(frozen, Status(entries, true), entries, actions));
             }).ToArray();
     }
 

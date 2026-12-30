@@ -44,7 +44,7 @@ public sealed class StructuredSnapshotTests
             "shape" => combination with { ObservedShapes = ["other-shape"] },
             _ => combination with
             {
-                Discriminators = new(combination.Discriminators)
+                Discriminators = new Dictionary<string, string>(combination.Discriminators)
                 {
                     ["ActionType"] = change == "case" ? "exact value " : change == "whitespace" ? "Exact value" : "Other value"
                 }
@@ -77,7 +77,7 @@ public sealed class StructuredSnapshotTests
             Entries = [snapshot.Entries[0] with { Id = "z" }, snapshot.Entries[0] with { Id = "a" },
                 snapshot.Entries[0] with { Id = "illustrative", Discriminators = otherTarget, Origin = "illustrative" }],
             Combinations = [snapshot.Combinations[0], new("DeviceEvents", "AdditionalFields", otherTarget, [], ["shape"])],
-            KnownActions = [new("DeviceEvents", "AdditionalFields", new() { ["ActionType"] = "Action only" }, "ActionType", "https://example.com/action")]
+            KnownActions = [new("DeviceEvents", "AdditionalFields", new Dictionary<string, string> { ["ActionType"] = "Action only" }, "ActionType", "https://example.com/action")]
         };
         AssertValid(snapshot);
         var path = Path.Combine(Path.GetTempPath(), $"structures-{Guid.NewGuid():N}.json");
@@ -89,9 +89,14 @@ public sealed class StructuredSnapshotTests
             var all = catalog.Get(schema, "DeviceEvents", "AdditionalFields", null, true, 100, null);
             Assert.Equal(3, all.TotalCount);
             var observed = Assert.Single(all.Items, v => v.Status == "observed-shapes-available");
+            Assert.IsNotType<Dictionary<string, string>>(observed.Discriminators);
             Assert.Equal(new[] { "a", "z" }, observed.Shapes.Select(e => e.Id));
             Assert.Equal("illustrative", Assert.Single(Assert.Single(all.Items, v => v.Status == "illustrative-only").Shapes).Id);
             Assert.Single(Assert.Single(all.Items, v => v.Status == "known-combination-without-shape").KnownActions);
+            AssertInvalid(snapshot with
+            {
+                Combinations = [snapshot.Combinations[0] with { ObservedShapes = ["shape", "shape"] }, snapshot.Combinations[1]]
+            }, "Duplicate or empty structured shape reference.");
             string? cursor = null;
             foreach (var expected in all.Items)
             {
