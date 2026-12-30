@@ -1,6 +1,14 @@
 {
   "sources": [
     {
+      "url": "https://xdrinternals.com/data/structured-columns/index.json",
+      "sha256": "e4be3ba01870c4e2f61b2d14e89306b8086ac5f11999c9a01658d474027e2f19"
+    },
+    {
+      "url": "https://xdrinternals.com/data/column-observations.json",
+      "sha256": "785c5191c633c3174e130f43ee7a4eab903dc19e3b185e410ace9b5f37f57db1"
+    },
+    {
       "url": "https://xdrinternals.com/FullSchema-latest.json",
       "sha256": "65c8ac3a2a2579f9fc42323cab28a5416b572ef0b30fff2bfb9fad47bb54aa51"
     },
@@ -11,14 +19,6 @@
     {
       "url": "https://xdrinternals.com/data/column-relations.json",
       "sha256": "b123422c85fa621ff3f5c02d1f5351af860cc3c735117d366134197cab112044"
-    },
-    {
-      "url": "https://xdrinternals.com/data/structured-columns/index.json",
-      "sha256": "e4be3ba01870c4e2f61b2d14e89306b8086ac5f11999c9a01658d474027e2f19"
-    },
-    {
-      "url": "https://xdrinternals.com/data/column-observations.json",
-      "sha256": "785c5191c633c3174e130f43ee7a4eab903dc19e3b185e410ace9b5f37f57db1"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-aadsignineventsbeta-table",
