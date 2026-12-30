@@ -55,14 +55,18 @@ public sealed class SchemaQueryService
         _ = GetSchema(environment);
         var index = indexes[environment];
 
+        var normalizedKind = string.IsNullOrWhiteSpace(kind) ? null : kind.Trim().ToLowerInvariant();
+        if (normalizedKind is not (null or "column" or "function" or "table"))
+            throw new RequestValidationException("kind", "kind must be table, column, or function.");
+
         // Kinds concatenate in ordinal kind order (column, function, table) so the
         // stream is already fully sorted and pagination never materializes the catalog.
         IEnumerable<SchemaSearchResult> results = [];
-        if (kind is null or "column")
+        if (normalizedKind is null or "column")
             results = results.Concat(index.Columns);
-        if (kind is null or "function")
+        if (normalizedKind is null or "function")
             results = results.Concat(index.Functions);
-        if (kind is null or "table")
+        if (normalizedKind is null or "table")
             results = results.Concat(index.Tables);
 
         var filtered = results.Where(x => string.IsNullOrWhiteSpace(query)

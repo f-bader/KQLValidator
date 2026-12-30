@@ -140,4 +140,15 @@ public sealed class ColumnObservationTests
         Assert.Single(table!.Columns.Single(c => c.Name == "FileName").Observations!);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/v1/environments/unknown/column-observations", token)).StatusCode);
     }
+
+    [Fact]
+    public void Observation_lookup_handles_empty_filters_and_case_insensitive_windows_review()
+    {
+        var schema = TestSchemaCatalog.Bundled.Get(KqlEnvironment.Xdr);
+        var all = TestSchemaCatalog.Bundled.Observations.Get(schema);
+        var empty = TestSchemaCatalog.Bundled.Observations.Get(schema, "", "");
+
+        Assert.Equal(all.Items.Count, empty.Items.Count);
+        Assert.True(TestSchemaCatalog.Bundled.Observations.WindowsCaseReview("deviceprocessevents", "filename"));
+    }
 }
