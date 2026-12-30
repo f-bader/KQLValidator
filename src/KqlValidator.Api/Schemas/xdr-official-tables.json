@@ -4,7 +4,7 @@
     {
       "name": "AADSignInEventsBeta",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-aadsignineventsbeta-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-aadsignineventsbeta-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-aadsignineventsbeta-table.md",
       "columns": [
         {
           "name": "AadDeviceId",
@@ -59,6 +59,10 @@
           "type": "string"
         },
         {
+          "name": "ConditionalAccessStatus",
+          "type": "int"
+        },
+        {
           "name": "CorrelationId",
           "type": "string"
         },
@@ -83,12 +87,28 @@
           "type": "string"
         },
         {
+          "name": "ErrorCode",
+          "type": "int"
+        },
+        {
           "name": "IPAddress",
           "type": "string"
         },
         {
+          "name": "IsCompliant",
+          "type": "int"
+        },
+        {
+          "name": "IsExternalUser",
+          "type": "int"
+        },
+        {
           "name": "IsGuestUser",
           "type": "bool"
+        },
+        {
+          "name": "IsManaged",
+          "type": "int"
         },
         {
           "name": "LastPasswordChangeTimestamp",
@@ -135,6 +155,18 @@
           "type": "string"
         },
         {
+          "name": "RiskDetails",
+          "type": "int"
+        },
+        {
+          "name": "RiskLevelAggregated",
+          "type": "int"
+        },
+        {
+          "name": "RiskState",
+          "type": "int"
+        },
+        {
           "name": "SessionId",
           "type": "string"
         },
@@ -147,6 +179,10 @@
           "type": "datetime"
         },
         {
+          "name": "TokenIssuerType",
+          "type": "int"
+        },
+        {
           "name": "UserAgent",
           "type": "string"
         }
@@ -155,7 +191,7 @@
     {
       "name": "AADSpnSignInEventsBeta",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-aadspnsignineventsbeta-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-aadspnsignineventsbeta-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-aadspnsignineventsbeta-table.md",
       "columns": [
         {
           "name": "Application",
@@ -176,6 +212,10 @@
         {
           "name": "Country",
           "type": "string"
+        },
+        {
+          "name": "ErrorCode",
+          "type": "int"
         },
         {
           "name": "IPAddress",
@@ -234,7 +274,7 @@
     {
       "name": "AgentsInfo",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-agentsinfo-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-agentsinfo-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-agentsinfo-table.md",
       "columns": [
         {
           "name": "AgentDescription",
@@ -291,6 +331,10 @@
         {
           "name": "Guardrails",
           "type": "dynamic"
+        },
+        {
+          "name": "InstanceCount",
+          "type": "int"
         },
         {
           "name": "Instructions",
@@ -536,7 +580,7 @@
     {
       "name": "AlertEvidence",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-alertevidence-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-alertevidence-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-alertevidence-table.md",
       "columns": [
         {
           "name": "AccountDomain",
@@ -569,6 +613,10 @@
         {
           "name": "Application",
           "type": "string"
+        },
+        {
+          "name": "ApplicationId",
+          "type": "int"
         },
         {
           "name": "AttackTechniques",
@@ -617,6 +665,10 @@
         {
           "name": "FileName",
           "type": "string"
+        },
+        {
+          "name": "FileSize",
+          "type": "long"
         },
         {
           "name": "FolderPath",
@@ -703,7 +755,7 @@
     {
       "name": "AlertInfo",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-alertinfo-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-alertinfo-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-alertinfo-table.md",
       "columns": [
         {
           "name": "AlertId",
@@ -742,7 +794,7 @@
     {
       "name": "BehaviorEntities",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-behaviorentities-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-behaviorentities-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-behaviorentities-table.md",
       "columns": [
         {
           "name": "AccountDomain",
@@ -775,6 +827,10 @@
         {
           "name": "Application",
           "type": "string"
+        },
+        {
+          "name": "ApplicationId",
+          "type": "int"
         },
         {
           "name": "BehaviorId",
@@ -827,6 +883,10 @@
         {
           "name": "FileName",
           "type": "string"
+        },
+        {
+          "name": "FileSize",
+          "type": "long"
         },
         {
           "name": "FolderPath",
@@ -893,7 +953,7 @@
     {
       "name": "BehaviorInfo",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-behaviorinfo-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-behaviorinfo-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-behaviorinfo-table.md",
       "columns": [
         {
           "name": "AccountObjectId",
@@ -964,10 +1024,18 @@
     {
       "name": "CallActivityEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-callactivityevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-callactivityevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-callactivityevents-table.md",
       "columns": [
         {
+          "name": "ActivityDetail",
+          "type": "string"
+        },
+        {
           "name": "ActivityId",
+          "type": "string"
+        },
+        {
+          "name": "ActivityInitiatorAccountType",
           "type": "string"
         },
         {
@@ -979,7 +1047,59 @@
           "type": "string"
         },
         {
+          "name": "ActivityInitiatorMembershipType",
+          "type": "string"
+        },
+        {
+          "name": "ActivityInitiatorPhoneNumber",
+          "type": "string"
+        },
+        {
+          "name": "ActivityInitiatorPlatformCategory",
+          "type": "string"
+        },
+        {
+          "name": "ActivityInitiatorPlatformName",
+          "type": "string"
+        },
+        {
+          "name": "ActivityInitiatorTenantDisplayName",
+          "type": "string"
+        },
+        {
+          "name": "ActivityInitiatorTenantRegion",
+          "type": "string"
+        },
+        {
           "name": "ActivityInitiatorUpn",
+          "type": "string"
+        },
+        {
+          "name": "ActivityRecipientAccountType",
+          "type": "string"
+        },
+        {
+          "name": "ActivityRecipientDisplayName",
+          "type": "string"
+        },
+        {
+          "name": "ActivityRecipientId",
+          "type": "string"
+        },
+        {
+          "name": "ActivityRecipientPhoneNumber",
+          "type": "string"
+        },
+        {
+          "name": "ActivityRecipientTenantDisplayName",
+          "type": "string"
+        },
+        {
+          "name": "ActivityRecipientUpn",
+          "type": "string"
+        },
+        {
+          "name": "ActivityStatus",
           "type": "string"
         },
         {
@@ -999,7 +1119,27 @@
           "type": "string"
         },
         {
+          "name": "CallName",
+          "type": "string"
+        },
+        {
           "name": "CallSchedulingType",
+          "type": "string"
+        },
+        {
+          "name": "CallType",
+          "type": "string"
+        },
+        {
+          "name": "IsPerformedOnSelf",
+          "type": "bool"
+        },
+        {
+          "name": "OriginatorObjectId",
+          "type": "string"
+        },
+        {
+          "name": "OriginatorTenantId",
           "type": "string"
         },
         {
@@ -1019,7 +1159,7 @@
     {
       "name": "CampaignInfo",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-campaigninfo-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-campaigninfo-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-campaigninfo-table.md",
       "columns": [
         {
           "name": "CampaignId",
@@ -1058,7 +1198,7 @@
     {
       "name": "CloudAppEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-cloudappevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-cloudappevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-cloudappevents-table.md",
       "columns": [
         {
           "name": "AccountDisplayName",
@@ -1093,8 +1233,16 @@
           "type": "dynamic"
         },
         {
+          "name": "AppInstanceId",
+          "type": "int"
+        },
+        {
           "name": "Application",
           "type": "string"
+        },
+        {
+          "name": "ApplicationId",
+          "type": "int"
         },
         {
           "name": "AuditSource",
@@ -1123,6 +1271,10 @@
         {
           "name": "IPTags",
           "type": "dynamic"
+        },
+        {
+          "name": "IsAdminOperation",
+          "type": "bool"
         },
         {
           "name": "IsAnonymousProxy",
@@ -1197,7 +1349,7 @@
     {
       "name": "CloudAuditEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-cloudauditevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-cloudauditevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-cloudauditevents-table.md",
       "columns": [
         {
           "name": "ActionType",
@@ -1260,7 +1412,7 @@
     {
       "name": "CloudDnsEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-clouddnsevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-clouddnsevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-clouddnsevents-table.md",
       "columns": [
         {
           "name": "ActionType",
@@ -1287,12 +1439,8 @@
           "type": "string"
         },
         {
-          "name": "DnsEventSubType",
-          "type": "string"
-        },
-        {
-          "name": "DnsEventType",
-          "type": "string"
+          "name": "DnsNetworkDuration",
+          "type": "long"
         },
         {
           "name": "DnsQuery",
@@ -1304,6 +1452,14 @@
         },
         {
           "name": "DnsResponseCodeName",
+          "type": "string"
+        },
+        {
+          "name": "EventSubType",
+          "type": "string"
+        },
+        {
+          "name": "EventType",
           "type": "string"
         },
         {
@@ -1335,6 +1491,10 @@
           "type": "string"
         },
         {
+          "name": "ProcessId",
+          "type": "long"
+        },
+        {
           "name": "ProcessName",
           "type": "string"
         },
@@ -1357,9 +1517,92 @@
       ]
     },
     {
+      "name": "CloudKeyVaultEvents",
+      "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-cloudkeyvaultevents-table",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-cloudkeyvaultevents-table.md",
+      "columns": [
+        {
+          "name": "AccountApplicationId",
+          "type": "string"
+        },
+        {
+          "name": "AccountObjectId",
+          "type": "string"
+        },
+        {
+          "name": "AccountTenantId",
+          "type": "string"
+        },
+        {
+          "name": "AccountType",
+          "type": "string"
+        },
+        {
+          "name": "AccountUpn",
+          "type": "string"
+        },
+        {
+          "name": "ActivityName",
+          "type": "string"
+        },
+        {
+          "name": "AdditionalFields",
+          "type": "dynamic"
+        },
+        {
+          "name": "AzureResourceId",
+          "type": "string"
+        },
+        {
+          "name": "DataSource",
+          "type": "string"
+        },
+        {
+          "name": "HttpStatusCode",
+          "type": "int"
+        },
+        {
+          "name": "IPAddress",
+          "type": "string"
+        },
+        {
+          "name": "Location",
+          "type": "string"
+        },
+        {
+          "name": "ReportId",
+          "type": "string"
+        },
+        {
+          "name": "RequestUri",
+          "type": "string"
+        },
+        {
+          "name": "ResultSignature",
+          "type": "string"
+        },
+        {
+          "name": "SubscriptionId",
+          "type": "string"
+        },
+        {
+          "name": "Timestamp",
+          "type": "datetime"
+        },
+        {
+          "name": "UserAgentHeader",
+          "type": "string"
+        },
+        {
+          "name": "VaultName",
+          "type": "string"
+        }
+      ]
+    },
+    {
       "name": "CloudPolicyEnforcementEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-cloudpolicyenforcementevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-cloudpolicyenforcementevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-cloudpolicyenforcementevents-table.md",
       "columns": [
         {
           "name": "ActionType",
@@ -1422,7 +1665,7 @@
     {
       "name": "CloudProcessEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-cloudprocessevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-cloudprocessevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-cloudprocessevents-table.md",
       "columns": [
         {
           "name": "AccountName",
@@ -1497,6 +1740,10 @@
           "type": "string"
         },
         {
+          "name": "LogonId",
+          "type": "long"
+        },
+        {
           "name": "ParentProcessId",
           "type": "string"
         },
@@ -1517,6 +1764,10 @@
           "type": "string"
         },
         {
+          "name": "ProcessId",
+          "type": "long"
+        },
+        {
           "name": "ProcessName",
           "type": "string"
         },
@@ -1533,7 +1784,7 @@
     {
       "name": "CloudStorageAggregatedEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-cloudstorageaggregatedevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-cloudstorageaggregatedevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-cloudstorageaggregatedevents-table.md",
       "columns": [
         {
           "name": "AccountApplicationId",
@@ -1542,6 +1793,14 @@
         {
           "name": "AccountObjectId",
           "type": "string"
+        },
+        {
+          "name": "AccountTenantId",
+          "type": "long"
+        },
+        {
+          "name": "AccountType",
+          "type": "long"
         },
         {
           "name": "AccountUpn",
@@ -1556,27 +1815,15 @@
           "type": "dynamic"
         },
         {
+          "name": "AnonymousSuccessfulOperations",
+          "type": "int"
+        },
+        {
           "name": "AuthenticationType",
           "type": "string"
         },
         {
           "name": "AzureResourceId",
-          "type": "string"
-        },
-        {
-          "name": "CityName",
-          "type": "string"
-        },
-        {
-          "name": "ClientCloudPlatformName",
-          "type": "string"
-        },
-        {
-          "name": "ClientSystemServiceName",
-          "type": "string"
-        },
-        {
-          "name": "CountryName",
           "type": "string"
         },
         {
@@ -1592,32 +1839,36 @@
           "type": "string"
         },
         {
-          "name": "FirstEventTimestamp",
-          "type": "datetime"
+          "name": "DistinctGetOperations",
+          "type": "int"
         },
         {
-          "name": "HashReputationMd5List",
-          "type": "dynamic"
+          "name": "FailedOperationsCount",
+          "type": "int"
+        },
+        {
+          "name": "HasAnonymousResourceNotFoundFailures",
+          "type": "bool"
         },
         {
           "name": "IpAddress",
           "type": "string"
         },
         {
-          "name": "LastEventTimestamp",
-          "type": "datetime"
-        },
-        {
           "name": "Location",
           "type": "string"
+        },
+        {
+          "name": "Md5Hashes",
+          "type": "dynamic"
         },
         {
           "name": "OperationNamesList",
           "type": "dynamic"
         },
         {
-          "name": "ProvinceName",
-          "type": "string"
+          "name": "OperationsCount",
+          "type": "int"
         },
         {
           "name": "ReportId",
@@ -1648,12 +1899,20 @@
           "type": "string"
         },
         {
-          "name": "SuspiciousUserAgentName",
-          "type": "string"
+          "name": "SuccessfulOperationsCount",
+          "type": "int"
+        },
+        {
+          "name": "SuccessfulReadOperations",
+          "type": "int"
         },
         {
           "name": "Timestamp",
           "type": "datetime"
+        },
+        {
+          "name": "TotalResponseLength",
+          "type": "int"
         },
         {
           "name": "UserAgentHeader",
@@ -1664,7 +1923,7 @@
     {
       "name": "DataSecurityBehaviors",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-datasecuritybehaviors-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-datasecuritybehaviors-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-datasecuritybehaviors-table.md",
       "columns": [
         {
           "name": "AccountEmail",
@@ -1677,6 +1936,10 @@
         {
           "name": "ActionType",
           "type": "string"
+        },
+        {
+          "name": "ActivityCount",
+          "type": "int"
         },
         {
           "name": "Application",
@@ -1709,6 +1972,14 @@
         {
           "name": "EndTime",
           "type": "datetime"
+        },
+        {
+          "name": "IsAnomalous",
+          "type": "bool"
+        },
+        {
+          "name": "IsContentHidden",
+          "type": "bool"
         },
         {
           "name": "Policies",
@@ -1767,7 +2038,7 @@
     {
       "name": "DataSecurityEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-datasecurityevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-datasecurityevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-datasecurityevents-table.md",
       "columns": [
         {
           "name": "AadDeviceId",
@@ -1802,12 +2073,24 @@
           "type": "string"
         },
         {
+          "name": "DeviceDestinationLocationType",
+          "type": "int"
+        },
+        {
           "name": "DeviceId",
           "type": "string"
         },
         {
           "name": "DeviceName",
           "type": "string"
+        },
+        {
+          "name": "DeviceSourceLocationType",
+          "type": "int"
+        },
+        {
+          "name": "DlpPolicyEnforcementMode",
+          "type": "int"
         },
         {
           "name": "DlpPolicyMatchInfo",
@@ -1842,6 +2125,14 @@
           "type": "dynamic"
         },
         {
+          "name": "IsHidden",
+          "type": "bool"
+        },
+        {
+          "name": "IsManagedDevice",
+          "type": "bool"
+        },
+        {
           "name": "NetworkMessageId",
           "type": "guid"
         },
@@ -1852,6 +2143,10 @@
         {
           "name": "ObjectName",
           "type": "string"
+        },
+        {
+          "name": "ObjectSize",
+          "type": "int"
         },
         {
           "name": "ObjectType",
@@ -1974,7 +2269,7 @@
     {
       "name": "DeviceBaselineComplianceAssessment",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicebaselinecomplianceassessment-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicebaselinecomplianceassessment-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicebaselinecomplianceassessment-table.md",
       "columns": [
         {
           "name": "ConfigurationId",
@@ -2025,7 +2320,7 @@
     {
       "name": "DeviceBaselineComplianceAssessmentKB",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicebaselinecomplianceassessmentkb-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicebaselinecomplianceassessmentkb-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicebaselinecomplianceassessmentkb-table.md",
       "columns": [
         {
           "name": "BenchmarkProfileLevels",
@@ -2080,7 +2375,7 @@
     {
       "name": "DeviceBaselineComplianceProfiles",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicebaselinecomplianceprofiles-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicebaselinecomplianceprofiles-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicebaselinecomplianceprofiles-table.md",
       "columns": [
         {
           "name": "BaseBenchmark",
@@ -2139,7 +2434,7 @@
     {
       "name": "DeviceEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-deviceevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-deviceevents-table.md",
       "columns": [
         {
           "name": "AccountDomain",
@@ -2166,6 +2461,10 @@
           "type": "string"
         },
         {
+          "name": "CreatedProcessSessionId",
+          "type": "long"
+        },
+        {
           "name": "DeviceId",
           "type": "string"
         },
@@ -2184,6 +2483,10 @@
         {
           "name": "FileOriginUrl",
           "type": "string"
+        },
+        {
+          "name": "FileSize",
+          "type": "long"
         },
         {
           "name": "FolderPath",
@@ -2222,8 +2525,20 @@
           "type": "string"
         },
         {
+          "name": "InitiatingProcessFileSize",
+          "type": "long"
+        },
+        {
           "name": "InitiatingProcessFolderPath",
           "type": "string"
+        },
+        {
+          "name": "InitiatingProcessId",
+          "type": "long"
+        },
+        {
+          "name": "InitiatingProcessLogonId",
+          "type": "long"
         },
         {
           "name": "InitiatingProcessMD5",
@@ -2238,12 +2553,20 @@
           "type": "string"
         },
         {
+          "name": "InitiatingProcessParentId",
+          "type": "long"
+        },
+        {
           "name": "InitiatingProcessRemoteSessionDeviceName",
           "type": "string"
         },
         {
           "name": "InitiatingProcessRemoteSessionIP",
           "type": "string"
+        },
+        {
+          "name": "InitiatingProcessSessionId",
+          "type": "long"
         },
         {
           "name": "InitiatingProcessSHA1",
@@ -2278,8 +2601,24 @@
           "type": "string"
         },
         {
+          "name": "IsInitiatingProcessRemoteSession",
+          "type": "bool"
+        },
+        {
+          "name": "IsProcessRemoteSession",
+          "type": "bool"
+        },
+        {
           "name": "LocalIP",
           "type": "string"
+        },
+        {
+          "name": "LocalPort",
+          "type": "int"
+        },
+        {
+          "name": "LogonId",
+          "type": "long"
         },
         {
           "name": "MD5",
@@ -2292,6 +2631,10 @@
         {
           "name": "ProcessCreationTime",
           "type": "datetime"
+        },
+        {
+          "name": "ProcessId",
+          "type": "long"
         },
         {
           "name": "ProcessRemoteSessionDeviceName",
@@ -2326,8 +2669,16 @@
           "type": "string"
         },
         {
+          "name": "RemotePort",
+          "type": "int"
+        },
+        {
           "name": "RemoteUrl",
           "type": "string"
+        },
+        {
+          "name": "ReportId",
+          "type": "long"
         },
         {
           "name": "SHA1",
@@ -2346,7 +2697,7 @@
     {
       "name": "DeviceFileCertificateInfo",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicefilecertificateinfo-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicefilecertificateinfo-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicefilecertificateinfo-table.md",
       "columns": [
         {
           "name": "CertificateCountersignatureTime",
@@ -2381,12 +2732,24 @@
           "type": "bool"
         },
         {
+          "name": "IsSigned",
+          "type": "bool"
+        },
+        {
           "name": "Issuer",
           "type": "string"
         },
         {
           "name": "IssuerHash",
           "type": "string"
+        },
+        {
+          "name": "IsTrusted",
+          "type": "bool"
+        },
+        {
+          "name": "ReportId",
+          "type": "long"
         },
         {
           "name": "SHA1",
@@ -2413,7 +2776,7 @@
     {
       "name": "DeviceFileEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicefileevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicefileevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicefileevents-table.md",
       "columns": [
         {
           "name": "ActionType",
@@ -2452,6 +2815,10 @@
           "type": "string"
         },
         {
+          "name": "FileSize",
+          "type": "long"
+        },
+        {
           "name": "FolderPath",
           "type": "string"
         },
@@ -2488,8 +2855,16 @@
           "type": "string"
         },
         {
+          "name": "InitiatingProcessFileSize",
+          "type": "long"
+        },
+        {
           "name": "InitiatingProcessFolderPath",
           "type": "string"
+        },
+        {
+          "name": "InitiatingProcessId",
+          "type": "long"
         },
         {
           "name": "InitiatingProcessIntegrityLevel",
@@ -2508,12 +2883,20 @@
           "type": "string"
         },
         {
+          "name": "InitiatingProcessParentId",
+          "type": "long"
+        },
+        {
           "name": "InitiatingProcessRemoteSessionDeviceName",
           "type": "string"
         },
         {
           "name": "InitiatingProcessRemoteSessionIP",
           "type": "string"
+        },
+        {
+          "name": "InitiatingProcessSessionId",
+          "type": "long"
         },
         {
           "name": "InitiatingProcessSHA1",
@@ -2560,6 +2943,14 @@
           "type": "bool"
         },
         {
+          "name": "IsInitiatingProcessRemoteSession",
+          "type": "bool"
+        },
+        {
+          "name": "LogonID",
+          "type": "long"
+        },
+        {
           "name": "MD5",
           "type": "string"
         },
@@ -2570,6 +2961,10 @@
         {
           "name": "PreviousFolderPath",
           "type": "string"
+        },
+        {
+          "name": "ReportId",
+          "type": "long"
         },
         {
           "name": "RequestAccountDomain",
@@ -2590,6 +2985,10 @@
         {
           "name": "RequestSourceIP",
           "type": "string"
+        },
+        {
+          "name": "RequestSourcePort",
+          "type": "int"
         },
         {
           "name": "SensitivityLabel",
@@ -2620,7 +3019,7 @@
     {
       "name": "DeviceImageLoadEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceimageloadevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-deviceimageloadevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-deviceimageloadevents-table.md",
       "columns": [
         {
           "name": "ActionType",
@@ -2641,6 +3040,10 @@
         {
           "name": "FileName",
           "type": "string"
+        },
+        {
+          "name": "FileSize",
+          "type": "long"
         },
         {
           "name": "FolderPath",
@@ -2679,8 +3082,16 @@
           "type": "string"
         },
         {
+          "name": "InitiatingProcessFileSize",
+          "type": "long"
+        },
+        {
           "name": "InitiatingProcessFolderPath",
           "type": "string"
+        },
+        {
+          "name": "InitiatingProcessId",
+          "type": "long"
         },
         {
           "name": "InitiatingProcessIntegrityLevel",
@@ -2699,12 +3110,20 @@
           "type": "string"
         },
         {
+          "name": "InitiatingProcessParentId",
+          "type": "long"
+        },
+        {
           "name": "InitiatingProcessRemoteSessionDeviceName",
           "type": "string"
         },
         {
           "name": "InitiatingProcessRemoteSessionIP",
           "type": "string"
+        },
+        {
+          "name": "InitiatingProcessSessionId",
+          "type": "long"
         },
         {
           "name": "InitiatingProcessSHA1",
@@ -2747,8 +3166,16 @@
           "type": "string"
         },
         {
+          "name": "IsInitiatingProcessRemoteSession",
+          "type": "bool"
+        },
+        {
           "name": "MD5",
           "type": "string"
+        },
+        {
+          "name": "ReportId",
+          "type": "long"
         },
         {
           "name": "SHA1",
@@ -2767,7 +3194,7 @@
     {
       "name": "DeviceInfo",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceinfo-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-deviceinfo-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-deviceinfo-table.md",
       "columns": [
         {
           "name": "AadDeviceId",
@@ -2874,6 +3301,10 @@
           "type": "bool"
         },
         {
+          "name": "IsExcluded",
+          "type": "bool"
+        },
+        {
           "name": "IsInternetFacing",
           "type": "bool"
         },
@@ -2918,6 +3349,10 @@
           "type": "string"
         },
         {
+          "name": "OSBuild",
+          "type": "long"
+        },
+        {
           "name": "OsBuildRevision",
           "type": "string"
         },
@@ -2946,6 +3381,10 @@
           "type": "string"
         },
         {
+          "name": "ReportId",
+          "type": "long"
+        },
+        {
           "name": "SensorHealthState",
           "type": "string"
         },
@@ -2966,7 +3405,7 @@
     {
       "name": "DeviceLogonEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicelogonevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicelogonevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicelogonevents-table.md",
       "columns": [
         {
           "name": "AccountDomain",
@@ -3037,8 +3476,16 @@
           "type": "string"
         },
         {
+          "name": "InitiatingProcessFileSize",
+          "type": "long"
+        },
+        {
           "name": "InitiatingProcessFolderPath",
           "type": "string"
+        },
+        {
+          "name": "InitiatingProcessId",
+          "type": "long"
         },
         {
           "name": "InitiatingProcessIntegrityLevel",
@@ -3057,12 +3504,20 @@
           "type": "string"
         },
         {
+          "name": "InitiatingProcessParentId",
+          "type": "long"
+        },
+        {
           "name": "InitiatingProcessRemoteSessionDeviceName",
           "type": "string"
         },
         {
           "name": "InitiatingProcessRemoteSessionIP",
           "type": "string"
+        },
+        {
+          "name": "InitiatingProcessSessionId",
+          "type": "long"
         },
         {
           "name": "InitiatingProcessSHA1",
@@ -3105,8 +3560,16 @@
           "type": "string"
         },
         {
+          "name": "IsInitiatingProcessRemoteSession",
+          "type": "bool"
+        },
+        {
           "name": "IsLocalAdmin",
           "type": "bool"
+        },
+        {
+          "name": "LogonId",
+          "type": "long"
         },
         {
           "name": "LogonType",
@@ -3129,6 +3592,14 @@
           "type": "string"
         },
         {
+          "name": "RemotePort",
+          "type": "int"
+        },
+        {
+          "name": "ReportId",
+          "type": "long"
+        },
+        {
           "name": "Timestamp",
           "type": "datetime"
         }
@@ -3137,7 +3608,7 @@
     {
       "name": "DeviceNetworkEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicenetworkevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicenetworkevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicenetworkevents-table.md",
       "columns": [
         {
           "name": "ActionType",
@@ -3192,8 +3663,16 @@
           "type": "string"
         },
         {
+          "name": "InitiatingProcessFileSize",
+          "type": "long"
+        },
+        {
           "name": "InitiatingProcessFolderPath",
           "type": "string"
+        },
+        {
+          "name": "InitiatingProcessId",
+          "type": "long"
         },
         {
           "name": "InitiatingProcessIntegrityLevel",
@@ -3212,12 +3691,20 @@
           "type": "string"
         },
         {
+          "name": "InitiatingProcessParentId",
+          "type": "long"
+        },
+        {
           "name": "InitiatingProcessRemoteSessionDeviceName",
           "type": "string"
         },
         {
           "name": "InitiatingProcessRemoteSessionIP",
           "type": "string"
+        },
+        {
+          "name": "InitiatingProcessSessionId",
+          "type": "long"
         },
         {
           "name": "InitiatingProcessSHA1",
@@ -3260,12 +3747,24 @@
           "type": "string"
         },
         {
+          "name": "IsInitiatingProcessRemoteSession",
+          "type": "bool"
+        },
+        {
           "name": "LocalIP",
           "type": "string"
         },
         {
           "name": "LocalIPType",
           "type": "string"
+        },
+        {
+          "name": "LocalPort",
+          "type": "int"
+        },
+        {
+          "name": "LogonID",
+          "type": "long"
         },
         {
           "name": "Protocol",
@@ -3280,8 +3779,16 @@
           "type": "string"
         },
         {
+          "name": "RemotePort",
+          "type": "int"
+        },
+        {
           "name": "RemoteUrl",
           "type": "string"
+        },
+        {
+          "name": "ReportId",
+          "type": "long"
         },
         {
           "name": "Timestamp",
@@ -3292,7 +3799,7 @@
     {
       "name": "DeviceNetworkInfo",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicenetworkinfo-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicenetworkinfo-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicenetworkinfo-table.md",
       "columns": [
         {
           "name": "ConnectedNetworks",
@@ -3353,6 +3860,10 @@
         {
           "name": "OnboardingStatus",
           "type": "string"
+        },
+        {
+          "name": "ReportId",
+          "type": "long"
         },
         {
           "name": "Timestamp",
@@ -3598,7 +4109,7 @@
     {
       "name": "DeviceRegistryEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceregistryevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-deviceregistryevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-deviceregistryevents-table.md",
       "columns": [
         {
           "name": "ActionType",
@@ -3649,8 +4160,16 @@
           "type": "string"
         },
         {
+          "name": "InitiatingProcessFileSize",
+          "type": "long"
+        },
+        {
           "name": "InitiatingProcessFolderPath",
           "type": "string"
+        },
+        {
+          "name": "InitiatingProcessId",
+          "type": "long"
         },
         {
           "name": "InitiatingProcessIntegrityLevel",
@@ -3669,12 +4188,20 @@
           "type": "string"
         },
         {
+          "name": "InitiatingProcessParentId",
+          "type": "long"
+        },
+        {
           "name": "InitiatingProcessRemoteSessionDeviceName",
           "type": "string"
         },
         {
           "name": "InitiatingProcessRemoteSessionIP",
           "type": "string"
+        },
+        {
+          "name": "InitiatingProcessSessionId",
+          "type": "long"
         },
         {
           "name": "InitiatingProcessSHA1",
@@ -3717,6 +4244,10 @@
           "type": "string"
         },
         {
+          "name": "IsInitiatingProcessRemoteSession",
+          "type": "bool"
+        },
+        {
           "name": "PreviousRegistryKey",
           "type": "string"
         },
@@ -3745,6 +4276,10 @@
           "type": "string"
         },
         {
+          "name": "ReportId",
+          "type": "long"
+        },
+        {
           "name": "Timestamp",
           "type": "datetime"
         }
@@ -3753,7 +4288,7 @@
     {
       "name": "DeviceTvmBrowserExtensions",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmbrowserextensions-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicetvmbrowserextensions-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicetvmbrowserextensions-table.md",
       "columns": [
         {
           "name": "BrowserName",
@@ -3800,7 +4335,7 @@
     {
       "name": "DeviceTvmBrowserExtensionsKB",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmbrowserextensionskb-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicetvmbrowserextensionskb-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicetvmbrowserextensionskb-table.md",
       "columns": [
         {
           "name": "BrowserName",
@@ -3851,7 +4386,7 @@
     {
       "name": "DeviceTvmCertificateInfo",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmcertificateinfo-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicetvmcertificateinfo-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicetvmcertificateinfo-table.md",
       "columns": [
         {
           "name": "DeviceId",
@@ -3914,7 +4449,7 @@
     {
       "name": "DeviceTvmHardwareFirmware",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmhardwarefirmware-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicetvmhardwarefirmware-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicetvmhardwarefirmware-table.md",
       "columns": [
         {
           "name": "AdditionalFields",
@@ -3953,7 +4488,7 @@
     {
       "name": "DeviceTvmInfoGathering",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvminfogathering-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicetvminfogathering-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicetvminfogathering-table.md",
       "columns": [
         {
           "name": "AdditionalFields",
@@ -3984,7 +4519,7 @@
     {
       "name": "DeviceTvmInfoGatheringKB",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvminfogatheringkb-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicetvminfogatheringkb-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicetvminfogatheringkb-table.md",
       "columns": [
         {
           "name": "Categories",
@@ -4011,7 +4546,7 @@
     {
       "name": "DeviceTvmSecureConfigurationAssessment",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsecureconfigurationassessment-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicetvmsecureconfigurationassessment-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicetvmsecureconfigurationassessment-table.md",
       "columns": [
         {
           "name": "ConfigurationCategory",
@@ -4020,6 +4555,10 @@
         {
           "name": "ConfigurationId",
           "type": "string"
+        },
+        {
+          "name": "ConfigurationImpact",
+          "type": "real"
         },
         {
           "name": "ConfigurationSubcategory",
@@ -4062,7 +4601,7 @@
     {
       "name": "DeviceTvmSecureConfigurationAssessmentKB",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsecureconfigurationassessmentkb-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicetvmsecureconfigurationassessmentkb-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicetvmsecureconfigurationassessmentkb-table.md",
       "columns": [
         {
           "name": "ConfigurationBenchmarks",
@@ -4079,6 +4618,10 @@
         {
           "name": "ConfigurationId",
           "type": "string"
+        },
+        {
+          "name": "ConfigurationImpact",
+          "type": "real"
         },
         {
           "name": "ConfigurationName",
@@ -4105,7 +4648,7 @@
     {
       "name": "DeviceTvmSoftwareEvidenceBeta",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsoftwareevidencebeta-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicetvmsoftwareevidencebeta-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicetvmsoftwareevidencebeta-table.md",
       "columns": [
         {
           "name": "DeviceId",
@@ -4140,7 +4683,7 @@
     {
       "name": "DeviceTvmSoftwareInventory",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsoftwareinventory-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicetvmsoftwareinventory-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicetvmsoftwareinventory-table.md",
       "columns": [
         {
           "name": "DeviceId",
@@ -4191,7 +4734,7 @@
     {
       "name": "DeviceTvmSoftwareVulnerabilities",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsoftwarevulnerabilities-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicetvmsoftwarevulnerabilities-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicetvmsoftwarevulnerabilities-table.md",
       "columns": [
         {
           "name": "CveId",
@@ -4250,7 +4793,7 @@
     {
       "name": "DeviceTvmSoftwareVulnerabilitiesKB",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsoftwarevulnerabilitieskb-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-devicetvmsoftwarevulnerabilitieskb-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-devicetvmsoftwarevulnerabilitieskb-table.md",
       "columns": [
         {
           "name": "AffectedSoftware",
@@ -4289,10 +4832,30 @@
     {
       "name": "DisruptionAndResponseEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-disruptionandresponseevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-disruptionandresponseevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-disruptionandresponseevents-table.md",
       "columns": [
         {
+          "name": "AccountObjectId",
+          "type": "string"
+        },
+        {
+          "name": "ActionReason",
+          "type": "string"
+        },
+        {
           "name": "ActionType",
+          "type": "string"
+        },
+        {
+          "name": "AlertId",
+          "type": "string"
+        },
+        {
+          "name": "ApplicationId",
+          "type": "string"
+        },
+        {
+          "name": "ApplicationObjectId",
           "type": "string"
         },
         {
@@ -4304,7 +4867,7 @@
           "type": "int"
         },
         {
-          "name": "DataSources",
+          "name": "DataSource",
           "type": "string"
         },
         {
@@ -4317,6 +4880,10 @@
         },
         {
           "name": "DomainName",
+          "type": "string"
+        },
+        {
+          "name": "FailureReason",
           "type": "string"
         },
         {
@@ -4380,6 +4947,10 @@
           "type": "string"
         },
         {
+          "name": "ServicePrincipalObjectId",
+          "type": "string"
+        },
+        {
           "name": "ShareName",
           "type": "string"
         },
@@ -4428,7 +4999,7 @@
     {
       "name": "EmailAttachmentInfo",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-emailattachmentinfo-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-emailattachmentinfo-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-emailattachmentinfo-table.md",
       "columns": [
         {
           "name": "AdditionalFields",
@@ -4445,6 +5016,10 @@
         {
           "name": "FileName",
           "type": "string"
+        },
+        {
+          "name": "FileSize",
+          "type": "long"
         },
         {
           "name": "FileType",
@@ -4499,15 +5074,23 @@
     {
       "name": "EmailEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-emailevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-emailevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-emailevents-table.md",
       "columns": [
         {
           "name": "AdditionalFields",
           "type": "string"
         },
         {
+          "name": "AttachmentCount",
+          "type": "int"
+        },
+        {
           "name": "AuthenticationDetails",
           "type": "string"
+        },
+        {
+          "name": "BulkComplaintLevel",
+          "type": "int"
         },
         {
           "name": "Cc",
@@ -4554,12 +5137,20 @@
           "type": "string"
         },
         {
+          "name": "EmailClusterId",
+          "type": "long"
+        },
+        {
           "name": "EmailDirection",
           "type": "string"
         },
         {
           "name": "EmailLanguage",
           "type": "string"
+        },
+        {
+          "name": "EmailSize",
+          "type": "long"
         },
         {
           "name": "ExchangeTransportRule",
@@ -4572,6 +5163,10 @@
         {
           "name": "InternetMessageId",
           "type": "string"
+        },
+        {
+          "name": "IsFirstContact",
+          "type": "int"
         },
         {
           "name": "NetworkMessageId",
@@ -4670,8 +5265,8 @@
           "type": "string"
         },
         {
-          "name": "Topics",
-          "type": "string"
+          "name": "UrlCount",
+          "type": "int"
         },
         {
           "name": "UserLevelAction",
@@ -4686,7 +5281,7 @@
     {
       "name": "EmailPostDeliveryEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-emailpostdeliveryevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-emailpostdeliveryevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-emailpostdeliveryevents-table.md",
       "columns": [
         {
           "name": "Action",
@@ -4702,6 +5297,10 @@
         },
         {
           "name": "ActionType",
+          "type": "string"
+        },
+        {
+          "name": "ApproverUpn",
           "type": "string"
         },
         {
@@ -4753,7 +5352,7 @@
     {
       "name": "EmailUrlInfo",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-emailurlinfo-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-emailurlinfo-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-emailurlinfo-table.md",
       "columns": [
         {
           "name": "NetworkMessageId",
@@ -4776,6 +5375,10 @@
           "type": "string"
         },
         {
+          "name": "UrlChainPosition",
+          "type": "int"
+        },
+        {
           "name": "UrlDomain",
           "type": "string"
         },
@@ -4788,7 +5391,7 @@
     {
       "name": "EntraIdSignInEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-entraidsigninevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-entraidsigninevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-entraidsigninevents-table.md",
       "columns": [
         {
           "name": "AccountDisplayName",
@@ -4839,6 +5442,10 @@
           "type": "string"
         },
         {
+          "name": "ConditionalAccessStatus",
+          "type": "int"
+        },
+        {
           "name": "CorrelationId",
           "type": "string"
         },
@@ -4863,6 +5470,10 @@
           "type": "string"
         },
         {
+          "name": "ErrorCode",
+          "type": "int"
+        },
+        {
           "name": "GatewayJA4",
           "type": "string"
         },
@@ -4871,8 +5482,20 @@
           "type": "string"
         },
         {
+          "name": "IsCompliant",
+          "type": "int"
+        },
+        {
+          "name": "IsExternalUser",
+          "type": "int"
+        },
+        {
           "name": "IsGuestUser",
           "type": "bool"
+        },
+        {
+          "name": "IsManaged",
+          "type": "int"
         },
         {
           "name": "IsSignInThroughGlobalSecureAccess",
@@ -4927,6 +5550,18 @@
           "type": "string"
         },
         {
+          "name": "RiskLevelAggregated",
+          "type": "int"
+        },
+        {
+          "name": "RiskLevelDuringSignIn",
+          "type": "int"
+        },
+        {
+          "name": "RiskState",
+          "type": "int"
+        },
+        {
           "name": "SessionId",
           "type": "string"
         },
@@ -4971,7 +5606,7 @@
     {
       "name": "EntraIdSpnSignInEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-entraidspnsigninevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-entraidspnsigninevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-entraidspnsigninevents-table.md",
       "columns": [
         {
           "name": "Application",
@@ -4992,6 +5627,10 @@
         {
           "name": "Country",
           "type": "string"
+        },
+        {
+          "name": "ErrorCode",
+          "type": "int"
         },
         {
           "name": "GatewayJA4",
@@ -5086,7 +5725,7 @@
     {
       "name": "ExposureGraphEdges",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-exposuregraphedges-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-exposuregraphedges-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-exposuregraphedges-table.md",
       "columns": [
         {
           "name": "EdgeId",
@@ -5137,7 +5776,7 @@
     {
       "name": "ExposureGraphNodes",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-exposuregraphnodes-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-exposuregraphnodes-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-exposuregraphnodes-table.md",
       "columns": [
         {
           "name": "Categories",
@@ -5168,7 +5807,7 @@
     {
       "name": "FileMaliciousContentInfo",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-filemaliciouscontentinfo-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-filemaliciouscontentinfo-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-filemaliciouscontentinfo-table.md",
       "columns": [
         {
           "name": "DetectionMethods",
@@ -5189,6 +5828,10 @@
         {
           "name": "FileOwnerUpn",
           "type": "string"
+        },
+        {
+          "name": "FileSize",
+          "type": "long"
         },
         {
           "name": "FolderPath",
@@ -5231,7 +5874,7 @@
     {
       "name": "GraphAPIAuditEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-graphapiauditevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-graphapiauditevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-graphapiauditevents-table.md",
       "columns": [
         {
           "name": "AccountObjectId",
@@ -5290,6 +5933,10 @@
           "type": "string"
         },
         {
+          "name": "ResponseSize",
+          "type": "long"
+        },
+        {
           "name": "ResponseStatusCode",
           "type": "string"
         },
@@ -5334,7 +5981,7 @@
     {
       "name": "IdentityAccountInfo",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-identityaccountinfo-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-identityaccountinfo-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-identityaccountinfo-table.md",
       "columns": [
         {
           "name": "AccountId",
@@ -5365,7 +6012,7 @@
           "type": "string"
         },
         {
-          "name": "AuthenticationSourceAcccountId",
+          "name": "AuthenticationSourceAccountId",
           "type": "string"
         },
         {
@@ -5377,8 +6024,12 @@
           "type": "string"
         },
         {
-          "name": "DefenderRiskUpdateTime",
+          "name": "CreatedDateTime",
           "type": "datetime"
+        },
+        {
+          "name": "CriticalityLevel",
+          "type": "int"
         },
         {
           "name": "DeletedDateTime",
@@ -5437,6 +6088,10 @@
           "type": "string"
         },
         {
+          "name": "IsPrimary",
+          "type": "bool"
+        },
+        {
           "name": "JobTitle",
           "type": "string"
         },
@@ -5461,10 +6116,6 @@
           "type": "string"
         },
         {
-          "name": "SourceProvderRiskLevel",
-          "type": "dynamic"
-        },
-        {
           "name": "SourceProvider",
           "type": "string"
         },
@@ -5478,6 +6129,18 @@
         },
         {
           "name": "SourceProviderInstanceId",
+          "type": "string"
+        },
+        {
+          "name": "SourceProviderRiskLevel",
+          "type": "string"
+        },
+        {
+          "name": "SourceProviderRiskLevelDetails",
+          "type": "string"
+        },
+        {
+          "name": "SourceSystem",
           "type": "string"
         },
         {
@@ -5497,6 +6160,10 @@
           "type": "string"
         },
         {
+          "name": "TimeGenerated",
+          "type": "datetime"
+        },
+        {
           "name": "Timestamp",
           "type": "datetime"
         },
@@ -5509,7 +6176,7 @@
     {
       "name": "IdentityDirectoryEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-identitydirectoryevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-identitydirectoryevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-identitydirectoryevents-table.md",
       "columns": [
         {
           "name": "AccountDisplayName",
@@ -5556,6 +6223,10 @@
           "type": "string"
         },
         {
+          "name": "DestinationPort",
+          "type": "int"
+        },
+        {
           "name": "DeviceName",
           "type": "string"
         },
@@ -5570,6 +6241,10 @@
         {
           "name": "Location",
           "type": "string"
+        },
+        {
+          "name": "Port",
+          "type": "int"
         },
         {
           "name": "Protocol",
@@ -5600,7 +6275,7 @@
     {
       "name": "IdentityEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-identityevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-identityevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-identityevents-table.md",
       "columns": [
         {
           "name": "AccountDisplayName",
@@ -5667,7 +6342,7 @@
     {
       "name": "IdentityInfo",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-identityinfo-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-identityinfo-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-identityinfo-table.md",
       "columns": [
         {
           "name": "AccountDisplayName",
@@ -5702,6 +6377,10 @@
           "type": "string"
         },
         {
+          "name": "CriticalityLevel",
+          "type": "int"
+        },
+        {
           "name": "Department",
           "type": "string"
         },
@@ -5715,6 +6394,10 @@
         },
         {
           "name": "IdentityEnvironment",
+          "type": "string"
+        },
+        {
+          "name": "IdentityId",
           "type": "string"
         },
         {
@@ -5742,7 +6425,19 @@
           "type": "string"
         },
         {
+          "name": "RiskScore",
+          "type": "int"
+        },
+        {
+          "name": "RiskScoreUpdateTime",
+          "type": "datetime"
+        },
+        {
           "name": "SipProxyAddress",
+          "type": "string"
+        },
+        {
+          "name": "SourceProvider",
           "type": "string"
         },
         {
@@ -5762,15 +6457,19 @@
           "type": "string"
         },
         {
+          "name": "TimeGenerated",
+          "type": "datetime"
+        },
+        {
           "name": "UserAccountControl",
-          "type": "string"
+          "type": "dynamic"
         }
       ]
     },
     {
       "name": "IdentityLogonEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-identitylogonevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-identitylogonevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-identitylogonevents-table.md",
       "columns": [
         {
           "name": "AccountDisplayName",
@@ -5815,6 +6514,10 @@
         {
           "name": "DestinationIPAddress",
           "type": "string"
+        },
+        {
+          "name": "DestinationPort",
+          "type": "int"
         },
         {
           "name": "DeviceName",
@@ -5849,6 +6552,10 @@
           "type": "string"
         },
         {
+          "name": "Port",
+          "type": "int"
+        },
+        {
           "name": "Protocol",
           "type": "string"
         },
@@ -5873,7 +6580,7 @@
     {
       "name": "IdentityQueryEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-identityqueryevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-identityqueryevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-identityqueryevents-table.md",
       "columns": [
         {
           "name": "AccountDisplayName",
@@ -5920,6 +6627,10 @@
           "type": "string"
         },
         {
+          "name": "DestinationPort",
+          "type": "int"
+        },
+        {
           "name": "DeviceName",
           "type": "string"
         },
@@ -5930,6 +6641,10 @@
         {
           "name": "Location",
           "type": "string"
+        },
+        {
+          "name": "Port",
+          "type": "int"
         },
         {
           "name": "Protocol",
@@ -5972,7 +6687,7 @@
     {
       "name": "MessageEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-messageevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-messageevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-messageevents-table.md",
       "columns": [
         {
           "name": "ConfidenceLevel",
@@ -6087,7 +6802,7 @@
     {
       "name": "MessagePostDeliveryEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-messagepostdeliveryevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-messagepostdeliveryevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-messagepostdeliveryevents-table.md",
       "columns": [
         {
           "name": "Action",
@@ -6154,7 +6869,7 @@
     {
       "name": "MessageUrlInfo",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-messageurlinfo-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-messageurlinfo-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-messageurlinfo-table.md",
       "columns": [
         {
           "name": "ReportId",
@@ -6185,7 +6900,7 @@
     {
       "name": "OAuthAppInfo",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-oauthappinfo-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-oauthappinfo-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-oauthappinfo-table.md",
       "columns": [
         {
           "name": "AddedOnTime",
@@ -6262,9 +6977,80 @@
       ]
     },
     {
+      "name": "SOCHealth",
+      "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-sochealth-table",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-sochealth-table.md",
+      "columns": [
+        {
+          "name": "AdditionalFields",
+          "type": "dynamic"
+        },
+        {
+          "name": "Description",
+          "type": "string"
+        },
+        {
+          "name": "OperationId",
+          "type": "string"
+        },
+        {
+          "name": "OperationName",
+          "type": "string"
+        },
+        {
+          "name": "Reason",
+          "type": "string"
+        },
+        {
+          "name": "RecordId",
+          "type": "string"
+        },
+        {
+          "name": "ResourceId",
+          "type": "string"
+        },
+        {
+          "name": "ResourceKind",
+          "type": "string"
+        },
+        {
+          "name": "ResourceName",
+          "type": "string"
+        },
+        {
+          "name": "ResourceType",
+          "type": "string"
+        },
+        {
+          "name": "SourceSystem",
+          "type": "string"
+        },
+        {
+          "name": "Status",
+          "type": "string"
+        },
+        {
+          "name": "TenantId",
+          "type": "string"
+        },
+        {
+          "name": "TimeGenerated",
+          "type": "datetime"
+        },
+        {
+          "name": "Type",
+          "type": "string"
+        },
+        {
+          "name": "WorkspaceId",
+          "type": "string"
+        }
+      ]
+    },
+    {
       "name": "UrlClickEvents",
       "documentationUrl": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-urlclickevents-table",
-      "sourceUrl": "https://raw.githubusercontent.com/MicrosoftDocs/defender-docs/public/defender-xdr/advanced-hunting-urlclickevents-table.md",
+      "sourceUrl": "https://raw.githubusercontent.com/merill/defender-docs-mirror/main/defender-xdr/advanced-hunting-urlclickevents-table.md",
       "columns": [
         {
           "name": "AccountUpn",
@@ -6289,6 +7075,10 @@
         {
           "name": "IPAddress",
           "type": "string"
+        },
+        {
+          "name": "IsClickedThrough",
+          "type": "bool"
         },
         {
           "name": "NetworkMessageId",
