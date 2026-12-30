@@ -260,6 +260,16 @@ public sealed class SemanticLintTests
     }
 
     [Fact]
+    public void Short_has_any_term_reports_KQLH006_when_KQLP013_is_disabled()
+    {
+        var terms = Enumerable.Range(0, 129).Select(i => i == 0 ? "'ab'" : $"'term{i}'");
+        var query = "DeviceEvents | where ActionType has_any (" + string.Join(',', terms) + ")";
+        var result = validator.Validate(new(query, KqlEnvironment.Xdr, LintProfile.Detection,
+            Lint: new LintOptions(EnableRules: ["KQLH006"], DisableRules: ["KQLP013"])), TestContext.Current.CancellationToken);
+        Assert.Contains(result.Diagnostics, d => d.RuleId == "KQLH006");
+    }
+
+    [Fact]
     public void Deeply_nested_predicates_and_pipes_do_not_overflow_stack()
     {
         var chainedAnd = string.Join(" and ", Enumerable.Repeat("ActionType == 'Test'", 120));

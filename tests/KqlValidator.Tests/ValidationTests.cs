@@ -1284,6 +1284,59 @@ public sealed class ValidationTests
         Assert.DoesNotContain(result.Diagnostics, d => d.RuleId is "KQLD001" or "KQLD002" or "KQLD003" or "KQLD004");
     }
 
+    [Fact]
+    public void Nrt_temporal_aliases_reversed_predicates_and_negated_operators_trigger_KQLN007()
+    {
+        var multiAlias = Validate(
+            "DeviceEvents | extend Tag = ActionType, EventTime = Timestamp | where EventTime > ago(1h) | project Timestamp, DeviceId",
+            profile: LintProfile.Detection, target: KqlTarget.DefenderNrt);
+        var reversed = Validate(
+            "DeviceEvents | where ago(1h) < Timestamp | project Timestamp, DeviceId",
+            profile: LintProfile.Detection, target: KqlTarget.DefenderNrt);
+        var notIn = Validate(
+            "DeviceEvents | where Timestamp !in (datetime(2026-01-01)) | project Timestamp, DeviceId",
+            profile: LintProfile.Detection, target: KqlTarget.DefenderNrt);
+
+        Assert.Contains(multiAlias.Diagnostics, d => d.RuleId == "KQLN007");
+        Assert.Contains(reversed.Diagnostics, d => d.RuleId == "KQLN007");
+        Assert.Contains(notIn.Diagnostics, d => d.RuleId == "KQLN007");
+    }
+
+    [Fact]
+    public void Nrt_regex_literal_checks_matching_quotes_and_allows_standard_escapes()
+    {
+        var escapedNewline = Validate(
+            """DeviceEvents | where ActionType matches regex "a\nb" | project Timestamp, DeviceId""",
+            profile: LintProfile.Detection, target: KqlTarget.DefenderNrt);
+        var mismatchedQuote = Validate(
+            """DeviceEvents | where ActionType matches regex "abc' | project Timestamp, DeviceId""",
+            profile: LintProfile.Detection, target: KqlTarget.DefenderNrt);
+
+        Assert.DoesNotContain(escapedNewline.Diagnostics, d => d.RuleId == "KQLN005");
+        Assert.Contains(mismatchedQuote.Diagnostics, d => d.RuleId == "KQLN005");
+    }
+
+    [Fact]
+    public void Linter_handles_url_in_exclusion_join_hint_and_row_limit_in_string()
+    {
+        var urlExclusion = validator.Validate(new ValidateRequest(
+            """DeviceNetworkEvents | where RemoteUrl != "https://example.com" | project Timestamp, DeviceId""",
+            KqlEnvironment.Xdr,
+            LintProfile.Detection,
+            Target: KqlTarget.DefenderScheduled,
+            Lint: new LintOptions(RuleSets: ["community-detection"])), TestContext.Current.CancellationToken);
+        var hintedJoin = Validate(
+            "DeviceEvents | join hint.strategy=shuffle kind=inner (DeviceProcessEvents) on DeviceId",
+            profile: LintProfile.Hunting);
+        var literalTake = Validate(
+            """DeviceEvents | where ActionType == "take" | project Timestamp, DeviceId""",
+            profile: LintProfile.Hunting);
+
+        Assert.Contains(urlExclusion.Diagnostics, d => d.RuleId == "KQLQ003");
+        Assert.DoesNotContain(hintedJoin.Diagnostics, d => d.RuleId == "KQLH009");
+        Assert.Contains(literalTake.Diagnostics, d => d.RuleId == "KQLH013");
+    }
+
     private ValidationResponse Validate(
         string query,
         KqlEnvironment environment = KqlEnvironment.Xdr,

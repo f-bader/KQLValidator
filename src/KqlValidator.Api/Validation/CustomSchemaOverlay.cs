@@ -50,7 +50,7 @@ internal sealed partial class CustomSchemaOverlay
         {
             throw;
         }
-        catch (Exception exception) when (exception is IOException or JsonException or InvalidOperationException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
         {
             throw new InvalidDataException($"Custom schema catalog '{path}' is malformed: {exception.Message}", exception);
         }

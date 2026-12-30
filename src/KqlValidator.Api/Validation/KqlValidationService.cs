@@ -268,11 +268,16 @@ public sealed partial class KqlValidationService(
         if (!query.Contains("_GetWatchlist", StringComparison.OrdinalIgnoreCase))
             return [];
 
+        var masked = KqlLinter.StringOrComment().Replace(query, static match =>
+            match.Groups["literal"].Success
+                ? match.Value
+                : new string(match.Value.Select(ch => ch is '\r' or '\n' ? ch : ' ').ToArray()));
         var pipelines = new List<WatchlistPipelineSpan>();
-        foreach (System.Text.RegularExpressions.Match watchlist in WatchlistPipeline().Matches(query))
+        foreach (System.Text.RegularExpressions.Match watchlist in WatchlistPipeline().Matches(masked))
         {
             var pipeline = watchlist.Groups["pipeline"];
-            var alias = watchlist.Groups["alias"].Value.Trim();
+            var aliasGroup = watchlist.Groups["alias"];
+            var alias = query.Substring(aliasGroup.Index, aliasGroup.Length).Trim();
             if (alias.Length >= 2 && ((alias[0] == '\'' && alias[^1] == '\'') || (alias[0] == '"' && alias[^1] == '"')))
                 alias = alias[1..^1];
             if (string.IsNullOrWhiteSpace(alias) || alias.Contains(')'))

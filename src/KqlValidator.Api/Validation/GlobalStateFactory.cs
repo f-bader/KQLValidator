@@ -104,7 +104,8 @@ public sealed class GlobalStateFactory
         {
             var rowType = function.RequiredInputColumn is null
                 ? new TableSymbol(Array.Empty<ColumnSymbol>())
-                : new TableSymbol(new ColumnSymbol(function.RequiredInputColumn, ResolveType(function.RequiredInputType!)));
+                : new TableSymbol(new ColumnSymbol(function.RequiredInputColumn, ResolveType(function.RequiredInputType
+                    ?? throw new ArgumentException($"Function '{function.Name}' specifies RequiredInputColumn '{function.RequiredInputColumn}' without RequiredInputType."))));
             var invokeParameters = new[] { new Parameter("T", rowType) }.Concat(parameters).ToArray();
             return new FunctionSymbol(
                 function.Name,

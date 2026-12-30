@@ -101,7 +101,7 @@ public sealed class SchemaCatalog
             {
                 var columns = upstream.Columns.ToDictionary(x => x.Name, StringComparer.OrdinalIgnoreCase);
                 foreach (var column in table.Columns)
-                    columns[column.Name] = column;
+                    columns.TryAdd(column.Name, column);
                 tables[table.Name] = new SchemaTable(table.Name, columns.Values.ToArray());
             }
             else tables[table.Name] = table;
@@ -334,12 +334,16 @@ public sealed class SchemaCatalog
                         GetString(parameter, "name", "Name") ?? string.Empty,
                         NormalizeType(GetString(parameter, "type", "Type") ?? "string"),
                         TryProperty(parameter, "optional", "Optional")?.GetBoolean() ?? false))
-                    .Where(parameter => !string.IsNullOrWhiteSpace(parameter.Name)).ToArray() ?? [];
+                    .Where(parameter => !string.IsNullOrWhiteSpace(parameter.Name))
+                    .GroupBy(parameter => parameter.Name, StringComparer.OrdinalIgnoreCase)
+                    .Select(group => group.First()).ToArray() ?? [];
                 var output = TryProperty(source, "outputColumns", "OutputColumns")?.EnumerateArray()
                     .Select(column => new SchemaColumn(
                         GetString(column, "name", "Name") ?? string.Empty,
                         NormalizeType(GetString(column, "type", "Type") ?? "string")))
-                    .Where(column => !string.IsNullOrWhiteSpace(column.Name)).ToArray() ?? [];
+                    .Where(column => !string.IsNullOrWhiteSpace(column.Name))
+                    .GroupBy(column => column.Name, StringComparer.OrdinalIgnoreCase)
+                    .Select(group => group.First()).ToArray() ?? [];
                 functions[name] = new SchemaFunction(name, parameters, output);
             }
             return functions;

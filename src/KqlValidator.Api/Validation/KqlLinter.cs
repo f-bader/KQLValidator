@@ -61,7 +61,7 @@ public sealed partial class KqlLinter
         cancellationToken.ThrowIfCancellationRequested();
         AddTimeFilterDiagnostics(diagnostics, policy, searchable, cancellationToken);
         AddLateFilterDiagnostics(diagnostics, policy, structural);
-        AddUnboundedResultDiagnostic(diagnostics, policy, searchable);
+        AddUnboundedResultDiagnostic(diagnostics, policy, structural);
         AddProcessIdDiagnostic(diagnostics, policy, searchable);
         AddActionTypeDiagnostics(diagnostics, policy, searchable, cancellationToken);
         AddAnomalousBehaviorLiteralDiagnostics(diagnostics, policy, searchable, cancellationToken);
@@ -305,8 +305,8 @@ public sealed partial class KqlLinter
                 var lineStart = originalQuery.LastIndexOf('\n', Math.Max(0, exclusion.Index - 1)) + 1;
                 var lineEnd = originalQuery.IndexOf('\n', exclusion.Index);
                 if (lineEnd < 0) lineEnd = originalQuery.Length;
-                var line = originalQuery[lineStart..lineEnd];
-                if (!line.Contains("//", StringComparison.Ordinal))
+                var lineWithoutStrings = MaskStringLiterals(originalQuery[lineStart..lineEnd]);
+                if (!lineWithoutStrings.Contains("//", StringComparison.Ordinal))
                     diagnostics.Add(rules.CreateDiagnostic(originalQuery, "KQLQ003",
                         "Document the reason and ownership for this inline exclusion or allowlist.", exclusion.Index, exclusion.Length));
             }
@@ -346,7 +346,7 @@ public sealed partial class KqlLinter
         static match => new string(' ', match.Length));
 
     [GeneratedRegex("""(?<literal>@"(?:""|[^"])*"|@'(?:''|[^'])*'|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|//[^\r\n]*|/\*[\s\S]*?\*/""", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
-    private static partial Regex StringOrComment();
+    internal static partial Regex StringOrComment();
     [GeneratedRegex("(?<!\\[)'(?:''|[^'])*'|(?<!\\[)\"(?:\"\"|[^\"])*\"", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
     private static partial Regex StringLiteral();
     [GeneratedRegex(@"^[A-Za-z_]\w*$", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
@@ -379,11 +379,11 @@ public sealed partial class KqlLinter
     private static partial Regex UnscopedUnion();
     [GeneratedRegex(@"(?i)\b(?:matches\s+regex|extract(?:_all)?\s*\()", RegexOptions.None, RegexTimeoutMilliseconds)]
     private static partial Regex RegexUsage();
-    [GeneratedRegex(@"(?is)\|\s*extend\s+(?<name>[A-Za-z_]\w*)\s*=.*?\|\s*where\s+\k<name>\b", RegexOptions.None, RegexTimeoutMilliseconds)]
+    [GeneratedRegex(@"(?is)\|\s*extend\s+(?<name>[A-Za-z_]\w*)\s*=[^;]*?\|\s*where\s+\k<name>\b", RegexOptions.None, RegexTimeoutMilliseconds)]
     private static partial Regex CalculatedFilter();
     [GeneratedRegex("""(?i)\b(?:ProcessCommandLine|InitiatingProcessCommandLine)\s*==\s*["']""", RegexOptions.None, RegexTimeoutMilliseconds)]
     private static partial Regex ExactCommandLine();
-    [GeneratedRegex(@"(?i)\|\s*join\b(?!\s+kind\s*=)", RegexOptions.None, RegexTimeoutMilliseconds)]
+    [GeneratedRegex(@"(?i)\|\s*join\b(?!(?:\s+hint\.\w+\s*=\s*\S+)*\s+kind\s*=)", RegexOptions.None, RegexTimeoutMilliseconds)]
     private static partial Regex DefaultJoin();
     [GeneratedRegex(@"(?is)\|\s*join(?:\s+kind\s*=\s*\w+)?\s*\((.*?)\)\s*on\b", RegexOptions.None, RegexTimeoutMilliseconds)]
     private static partial Regex JoinBranch();

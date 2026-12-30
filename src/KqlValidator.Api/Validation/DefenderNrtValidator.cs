@@ -45,11 +45,9 @@ public sealed partial class DefenderNrtValidator
     private static partial Regex LocalFunction();
     [GeneratedRegex("""(?is)\bmatches\s+regex\s+(?<value>@"(?:""|[^"])*"|@'(?:''|[^'])*'|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[A-Za-z_]\w*|[^\s|;]+)""", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
     private static partial Regex RegexRhs();
-    [GeneratedRegex(@"(?im)\|\s*(?:extend|project)\s+(?<alias>[A-Za-z_]\w*)\s*=\s*(?<source>Timestamp|TimeGenerated)\b", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
-    private static partial Regex Alias();
     [GeneratedRegex(@"(?im)\|\s*where\b(?<predicate>[^|;]*)", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
     private static partial Regex WhereClause();
-    [GeneratedRegex(@"(?i)\b(?<field>TimeGenerated|ingestion_time|Timestamp)\b\s*(?:\(\s*\))?\s*(?:(?:==|=~|!=|!~|<=|>=|=|<|>)\s*|(?:between|in)\b)", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    [GeneratedRegex(@"(?i)(?:(?:==|=~|!=|!~|<=|>=|=|<|>)\s*\b(?<field>TimeGenerated|ingestion_time|Timestamp)\b\s*(?:\(\s*\))?|\b(?<field>TimeGenerated|ingestion_time|Timestamp)\b\s*(?:\(\s*\))?\s*(?:(?:==|=~|!=|!~|<=|>=|=|<|>)\s*|!?between\b|!?in~?\b))", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
     private static partial Regex DefaultTemporal();
 
     private readonly LintRuleCatalog rules;
@@ -81,7 +79,7 @@ public sealed partial class DefenderNrtValidator
         // still useful because ingestion-time and event-time predicates can skip events.
         if (target == KqlTarget.SentinelNrt)
         {
-            AddTimeFilterDiagnostics(diagnostics, policy, query, searchable, cancellationToken);
+            AddTimeFilterDiagnostics(diagnostics, policy, query, searchable, code, cancellationToken);
             return diagnostics;
         }
 
@@ -89,7 +87,7 @@ public sealed partial class DefenderNrtValidator
         AddStructuralDiagnostics(diagnostics, policy, query, searchable, cancellationToken);
         AddFeatureDiagnostics(diagnostics, policy, query, code, cancellationToken);
         AddRegexDiagnostics(diagnostics, policy, query, code, cancellationToken);
-        AddTimeFilterDiagnostics(diagnostics, policy, query, searchable, cancellationToken);
+        AddTimeFilterDiagnostics(diagnostics, policy, query, searchable, code, cancellationToken);
         return diagnostics;
     }
 
@@ -148,7 +146,7 @@ public sealed partial class DefenderNrtValidator
 
     private void AddFeatureDiagnostics(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query, KustoCode code, CancellationToken cancellationToken)
     {
-        var localFunctions = CollectLocalScalarFunctions(diagnostics, policy, query, cancellationToken);
+        var localFunctions = CollectLocalScalarFunctions(diagnostics, policy, query, code, cancellationToken);
         SyntaxElement.WalkNodes(code.Syntax, node =>
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -165,20 +163,39 @@ public sealed partial class DefenderNrtValidator
         });
     }
 
-    private HashSet<string> CollectLocalScalarFunctions(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query, CancellationToken cancellationToken)
+    private HashSet<string> CollectLocalScalarFunctions(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query, KustoCode code, CancellationToken cancellationToken)
     {
         var functions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (Match match in LocalFunction().Matches(MaskCommentsAndStrings(query)))
+        var foundAst = false;
+        SyntaxElement.WalkNodes(code.Syntax, node =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var parameters = match.Groups["parameters"].Value;
-            var scalar = parameters.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-                .All(parameter => parameter.Split(':', 2) is [_, var type] && ScalarTypes.Contains(type.Trim()));
+            if (node is not LetStatement { Expression: Kusto.Language.Syntax.FunctionDeclaration declaration } let)
+                return;
+            foundAst = true;
+            var scalar = declaration.Parameters.Parameters.All(parameter =>
+                parameter.Element.NameAndType.Type is PrimitiveTypeExpression primitive &&
+                ScalarTypes.Contains(primitive.Type.Text));
             if (scalar)
-                functions.Add(match.Groups["name"].Value);
+                functions.Add(let.Name.SimpleName);
             else
                 Add(diagnostics, policy, query, "KQLN004",
-                    "Defender continuous NRT rules support user-defined functions only when every argument is scalar.", match.Index, match.Length);
+                    "Defender continuous NRT rules support user-defined functions only when every argument is scalar.", let.TextStart, let.Width);
+        });
+        if (!foundAst)
+        {
+            foreach (Match match in LocalFunction().Matches(MaskCommentsAndStrings(query)))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var parameters = match.Groups["parameters"].Value;
+                var scalar = parameters.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                    .All(parameter => parameter.Split(':', 2) is [_, var type] && ScalarTypes.Contains(type.Split('=', 2)[0].Trim()));
+                if (scalar)
+                    functions.Add(match.Groups["name"].Value);
+                else
+                    Add(diagnostics, policy, query, "KQLN004",
+                        "Defender continuous NRT rules support user-defined functions only when every argument is scalar.", match.Index, match.Length);
+            }
         }
         return functions;
     }
@@ -204,15 +221,32 @@ public sealed partial class DefenderNrtValidator
         }
     }
 
-    private void AddTimeFilterDiagnostics(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query, string searchable, CancellationToken cancellationToken)
+    private void AddTimeFilterDiagnostics(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query, string searchable, KustoCode code, CancellationToken cancellationToken)
     {
         HashSet<string>? aliases = null;
-        foreach (Match alias in Alias().Matches(searchable))
+        SyntaxElement.WalkNodes(code.Syntax, node =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            aliases ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Timestamp", "TimeGenerated", "ingestion_time" };
-            aliases.Add(alias.Groups["alias"].Value);
-        }
+            var expressions = node switch
+            {
+                ExtendOperator extend => extend.Expressions,
+                ProjectOperator project => project.Expressions,
+                _ => null,
+            };
+            if (expressions is null) return;
+            foreach (var item in expressions)
+            {
+                if (item.Element is not SimpleNamedExpression named) continue;
+                var target = UnwrapSimpleName(named.Expression);
+                if (target is null) continue;
+                var isTemporal = target.Equals("Timestamp", StringComparison.OrdinalIgnoreCase) ||
+                    target.Equals("TimeGenerated", StringComparison.OrdinalIgnoreCase) ||
+                    (aliases is not null && aliases.Contains(target));
+                if (!isTemporal) continue;
+                aliases ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Timestamp", "TimeGenerated", "ingestion_time" };
+                aliases.Add(named.Name.SimpleName);
+            }
+        });
 
         Regex temporal;
         if (aliases is null)
@@ -220,7 +254,9 @@ public sealed partial class DefenderNrtValidator
         else
         {
             var alternatives = string.Join("|", aliases.Select(Regex.Escape).OrderByDescending(name => name.Length));
-            temporal = new Regex($@"(?i)\b(?<field>{alternatives})\b\s*(?:\(\s*\))?\s*(?:(?:==|=~|!=|!~|<=|>=|=|<|>)\s*|(?:between|in)\b)", RegexOptions.CultureInvariant, RegexTimeout);
+            temporal = new Regex(
+                $@"(?i)(?:(?:==|=~|!=|!~|<=|>=|=|<|>)\s*\b(?<field>{alternatives})\b\s*(?:\(\s*\))?|\b(?<field>{alternatives})\b\s*(?:\(\s*\))?\s*(?:(?:==|=~|!=|!~|<=|>=|=|<|>)\s*|!?between\b|!?in~?\b))",
+                RegexOptions.CultureInvariant, RegexTimeout);
         }
 
         foreach (Match clause in WhereClause().Matches(searchable))
@@ -235,6 +271,13 @@ public sealed partial class DefenderNrtValidator
         }
     }
 
+    private static string? UnwrapSimpleName(Expression expression)
+    {
+        while (expression is ParenthesizedExpression parenthesized)
+            expression = parenthesized.Expression;
+        return expression is NameReference name ? name.SimpleName : null;
+    }
+
     private void Add(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query, string ruleId, string message, int start, int length = 1)
     {
         var diagnostic = rules.CreateDiagnostic(query, ruleId, message, start, Math.Max(1, length));
@@ -247,14 +290,14 @@ public sealed partial class DefenderNrtValidator
         if (value.Length < 2) return false;
         var verbatim = value[0] == '@';
         var offset = verbatim ? 1 : 0;
-        if (value.Length < offset + 2 || (value[offset] is not '\'' and not '\"')) return false;
+        if (value.Length < offset + 2 || (value[offset] is not '\'' and not '\"') || value[^1] != value[offset]) return false;
         if (verbatim) return true;
 
         var body = value[(offset + 1)..^1];
         for (var index = 0; index < body.Length; index++)
         {
             if (body[index] != '\\') continue;
-            if (++index >= body.Length || body[index] != '\\') return false;
+            if (++index >= body.Length || body[index] is not ('\\' or '\'' or '"' or 'n' or 'r' or 't')) return false;
         }
         return true;
     }

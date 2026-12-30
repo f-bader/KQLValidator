@@ -36,7 +36,7 @@ public static partial class ColumnObservationSnapshotValidator
                 if (entry is null || entry.Id is null || !StableId().IsMatch(entry.Id) || !ids.Add(entry.Id) ||
                     entry.Table is null || !Identifier().IsMatch(entry.Table) || entry.Column is null || !Identifier().IsMatch(entry.Column) ||
                     entry.Kind is not ("value-case-variation" or "identifier-format-variation") ||
-                    !targets.Add((entry.Table, entry.Column, entry.Path ?? "", entry.Kind)) ||
+                    !targets.Add((entry.Table.ToLowerInvariant(), entry.Column.ToLowerInvariant(), entry.Path ?? "", entry.Kind)) ||
                     string.IsNullOrWhiteSpace(entry.Title) || string.IsNullOrWhiteSpace(entry.Text) ||
                     entry.SourceIds is null || entry.SourceIds.Count == 0 || entry.SourceIds.Distinct(StringComparer.Ordinal).Count() != entry.SourceIds.Count ||
                     entry.SourceIds.Any(id => !sources.Contains(id)) || entry.Path is { Length: > 0 } && !NestedPath().IsMatch(entry.Path) ||

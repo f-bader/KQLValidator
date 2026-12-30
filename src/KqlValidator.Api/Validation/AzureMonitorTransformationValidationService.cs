@@ -101,7 +101,7 @@ public sealed partial class AzureMonitorTransformationValidationService(
         var diagnostics = new List<ValidationDiagnostic>();
         var searchable = MaskCommentsAndStrings(query);
 
-        var localFunctions = CollectLocalScalarFunctions(diagnostics, query, searchable);
+        var localFunctions = CollectLocalScalarFunctions(diagnostics, query, searchable, code, cancellationToken);
         SyntaxElement.WalkNodes(code.Syntax, node =>
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -183,21 +183,43 @@ public sealed partial class AzureMonitorTransformationValidationService(
     private HashSet<string> CollectLocalScalarFunctions(
         List<ValidationDiagnostic> diagnostics,
         string query,
-        string searchable)
+        string searchable,
+        KustoCode code,
+        CancellationToken cancellationToken)
     {
         var functions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (Match match in LocalFunction().Matches(searchable))
+        var foundAst = false;
+        SyntaxElement.WalkNodes(code.Syntax, node =>
         {
-            var scalar = match.Groups["parameters"].Value
-                .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-                .All(parameter => parameter.Split(':', 2) is [_, var type] &&
-                    AzureMonitorTransformationFeatures.ScalarTypes.Contains(type.Trim()));
+            cancellationToken.ThrowIfCancellationRequested();
+            if (node is not LetStatement { Expression: Kusto.Language.Syntax.FunctionDeclaration declaration } let)
+                return;
+            foundAst = true;
+            var scalar = declaration.Parameters.Parameters.All(parameter =>
+                parameter.Element.NameAndType.Type is PrimitiveTypeExpression primitive &&
+                AzureMonitorTransformationFeatures.ScalarTypes.Contains(primitive.Type.Text));
             if (scalar)
-                functions.Add(match.Groups["name"].Value);
+                functions.Add(let.Name.SimpleName);
             else
                 Add(diagnostics, query, "KQLT003",
                     "Azure Monitor transformations support user-defined functions only when every argument is scalar.",
-                    match.Index, match.Length);
+                    let.TextStart, let.Width);
+        });
+        if (!foundAst)
+        {
+            foreach (Match match in LocalFunction().Matches(searchable))
+            {
+                var scalar = match.Groups["parameters"].Value
+                    .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                    .All(parameter => parameter.Split(':', 2) is [_, var type] &&
+                        AzureMonitorTransformationFeatures.ScalarTypes.Contains(type.Split('=', 2)[0].Trim()));
+                if (scalar)
+                    functions.Add(match.Groups["name"].Value);
+                else
+                    Add(diagnostics, query, "KQLT003",
+                        "Azure Monitor transformations support user-defined functions only when every argument is scalar.",
+                        match.Index, match.Length);
+            }
         }
         return functions;
     }
