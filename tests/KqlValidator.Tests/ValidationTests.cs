@@ -1180,6 +1180,45 @@ public sealed class ValidationTests
         Assert.False(noExtensions.Valid);
     }
 
+    [Fact]
+    public void Unclosed_backslash_string_does_not_trigger_regex_timeout()
+    {
+        var payload = "DeviceEvents | where FileName == \"" + new string('\\', 80);
+
+        var general = Validate(payload, profile: LintProfile.Hunting);
+        var nrt = Validate(payload, profile: LintProfile.Detection, target: KqlTarget.DefenderNrt);
+        var transformation = new AzureMonitorTransformationValidationService(
+            new GlobalStateFactory(), new LintRuleCatalog())
+            .Validate(new TransformationValidationRequest(
+                "source | where FileName == \"" + new string('\\', 80),
+                [new("TimeGenerated", "datetime"), new("FileName", "string")]),
+                TestContext.Current.CancellationToken);
+
+        Assert.False(general.Valid);
+        Assert.False(nrt.Valid);
+        Assert.False(transformation.Valid);
+    }
+
+    [Fact]
+    public void Verbatim_string_ending_in_backslash_does_not_swallow_following_clauses()
+    {
+        var nrt = Validate(
+            """DeviceEvents | where FolderPath == @"C:\Windows\" | join (DeviceProcessEvents) on DeviceId""",
+            profile: LintProfile.Detection,
+            target: KqlTarget.DefenderNrt);
+
+        Assert.Contains(nrt.Diagnostics, d => d.RuleId == "KQLN001");
+
+        var transformation = new AzureMonitorTransformationValidationService(
+            new GlobalStateFactory(), new LintRuleCatalog())
+            .Validate(new TransformationValidationRequest(
+                """source | where FolderPath == @"C:\Windows\" | where FileName has_any ("a", "b")""",
+                [new("TimeGenerated", "datetime"), new("FolderPath", "string"), new("FileName", "string")]),
+                TestContext.Current.CancellationToken);
+
+        Assert.Contains(transformation.Diagnostics, d => d.RuleId == "KQLT003");
+    }
+
     private ValidationResponse Validate(
         string query,
         KqlEnvironment environment = KqlEnvironment.Xdr,

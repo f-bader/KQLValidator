@@ -330,7 +330,7 @@ public sealed partial class KqlLinter
     // (for example a URL) is never mistaken for a line comment.
     private static string MaskComments(string query) => Regex.Replace(
         query,
-        """(?<literal>@?"(?:""|\\.|[^"])*"|@?'(?:''|\\.|[^'])*')|//[^\r\n]*|/\*[\s\S]*?\*/""",
+        """(?<literal>@"(?:""|[^"])*"|@'(?:''|[^'])*'|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|//[^\r\n]*|/\*[\s\S]*?\*/""",
         m => m.Groups["literal"].Success ? m.Value : new string(' ', m.Length),
         RegexOptions.CultureInvariant, RegexTimeout);
 
