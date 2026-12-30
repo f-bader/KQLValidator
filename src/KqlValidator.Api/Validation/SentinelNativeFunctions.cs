@@ -37,7 +37,7 @@ internal static class SentinelNativeFunctions
         yield return new("_ASIM_Enrich_IdentityInfo", [new("AadIdField", "string", true), new("TenantIdField", "string", true), new("SidField", "string", true), new("UpnField", "string", true), new("EmailField", "string", true)], Columns("UserPrincipalName:string", "UserId:string", "UserType:string", "UserSid:string", "UserEmail:string"), PreserveInput: true, RequiresTabularInput: true);
     }
 
-    private static SchemaFunction Watchlist(string name, params FunctionParameter[] parameters) =>
+    internal static SchemaFunction Watchlist(string name, params FunctionParameter[] parameters) =>
         new(name, parameters.Length == 0 ? [new("watchlistAlias", "string")] : parameters,
             Columns("_DTItemId:string", "LastUpdatedTimeUTC:datetime", "SearchKey:string", "WatchlistAlias:string", "WatchlistItem:dynamic",
                 "Asset Type:string", "Asset Id:string", "Asset Name:string", "Asset FQDN:string", "IP Address:string",

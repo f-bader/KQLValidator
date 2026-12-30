@@ -69,17 +69,35 @@ resource pullIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-
   name: '${appName}-pull'
 }
 
-var customSchemaEnvironmentVariables = customSchemaEnabled ? concat([
-  {
-    name: 'SchemaOverlay__Path'
-    value: '/mnt/custom-schema/custom-schema.json'
-  }
-], !empty(schemaOverlayHash) ? [
-  {
-    name: 'SchemaOverlay__Hash'
-    value: schemaOverlayHash
-  }
-] : []) : []
+var customSchemaEnvironmentVariables = customSchemaEnabled
+  ? (!empty(storageAccountName)
+      ? concat([
+          {
+            name: 'SchemaOverlay__Path'
+            value: '/mnt/custom-schema/custom-schema.json'
+          }
+        ], !empty(schemaOverlayHash) ? [
+          {
+            name: 'SchemaOverlay__Hash'
+            value: schemaOverlayHash
+          }
+        ] : [])
+      : fail('storageAccountName must be set when customSchemaEnabled is true.'))
+  : []
+
+var customDomains = !empty(customDomainName)
+  ? (!empty(managedCertificateName)
+      ? [
+          {
+            name: customDomainName
+            certificateId: managedCertificate!.id
+            bindingType: 'SniEnabled'
+          }
+        ]
+      : fail('managedCertificateName must be set when customDomainName is set.'))
+  : (!empty(managedCertificateName)
+      ? fail('customDomainName must be set when managedCertificateName is set.')
+      : [])
 
 var customSchemaVolumeMounts = customSchemaEnabled ? [
   {
@@ -122,13 +140,7 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
         targetPort: 8080
         transport: 'auto'
         allowInsecure: false
-        customDomains: !empty(customDomainName) ? [
-          {
-            name: customDomainName
-            certificateId: managedCertificate!.id
-            bindingType: 'SniEnabled'
-          }
-        ] : []
+        customDomains: customDomains
       }
       registries: [
         {

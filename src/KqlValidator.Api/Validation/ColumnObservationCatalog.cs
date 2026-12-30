@@ -30,9 +30,9 @@ public sealed class ColumnObservationCatalog
             hash = "";
             return;
         }
-        var json = File.ReadAllText(path);
-        var snapshot = ColumnObservationSnapshotValidator.Parse(json);
-        using var document = JsonDocument.Parse(json);
+        using var stream = File.OpenRead(path);
+        using var document = JsonDocument.Parse(stream);
+        var snapshot = ColumnObservationSnapshotValidator.Parse(document.RootElement);
         hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(document.RootElement)))).ToLowerInvariant();
         var sources = snapshot.Sources.ToDictionary(s => s.Id, s => new ObservationSource(s.Name, s.Url, s.Dataset), StringComparer.Ordinal);
         entries = snapshot.Observations.OrderBy(e => e.Id, StringComparer.Ordinal).Select(e => new ColumnObservation(

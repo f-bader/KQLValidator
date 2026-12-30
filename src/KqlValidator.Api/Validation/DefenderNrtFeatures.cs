@@ -14,8 +14,8 @@ public sealed class DefenderNrtFeatures
 
     public DefenderNrtFeatures(string? path = null)
     {
-        var snapshot = JsonSerializer.Deserialize<NrtFeatureSnapshot>(
-            File.ReadAllText(path ?? Path.Combine(AppContext.BaseDirectory, "Schemas", "defender-nrt-overrides.json")), JsonOptions)
+        using var stream = File.OpenRead(path ?? Path.Combine(AppContext.BaseDirectory, "Schemas", "defender-nrt-overrides.json"));
+        var snapshot = JsonSerializer.Deserialize<NrtFeatureSnapshot>(stream, JsonOptions)
             ?? throw new InvalidDataException("The Defender NRT override snapshot is empty.");
         if (snapshot.Version != 1 || snapshot.Endpoint != Endpoint || snapshot.Overrides is null)
             throw new InvalidDataException("The Defender NRT override snapshot has an unsupported version or endpoint.");

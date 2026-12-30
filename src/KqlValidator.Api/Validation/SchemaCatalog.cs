@@ -231,7 +231,7 @@ public sealed class SchemaCatalog
 
     private static IEnumerable<SchemaFunction> BuiltInFunctions()
     {
-        yield return WatchlistFunction();
+        yield return SentinelNativeFunctions.Watchlist("_GetWatchlist");
         yield return new("FileProfile", [new("fileColumn", "string", true), new("limit", "long", true)], Columns(
             "SHA1:string", "SHA256:string", "MD5:string", "FileSize:long", "GlobalPrevalence:long", "GlobalFirstSeen:datetime", "GlobalLastSeen:datetime",
             "Signer:string", "Issuer:string", "SignerHash:string", "IsCertificateValid:bool", "IsRootSignerMicrosoft:bool", "SignatureState:string",
@@ -250,17 +250,6 @@ public sealed class SchemaCatalog
 
     private static SchemaFunction Behavior(string name, params FunctionParameter[] parameters) =>
         new(name, parameters, PreserveInput: true, RequiredInputColumn: "Insights", RequiredInputType: "string");
-
-    private static SchemaFunction WatchlistFunction() =>
-        new("_GetWatchlist", [new("watchlistAlias", "string")], Columns(
-            "_DTItemId:string", "LastUpdatedTimeUTC:datetime", "SearchKey:string", "WatchlistAlias:string", "WatchlistItem:dynamic",
-            "Asset Type:string", "Asset Id:string", "Asset Name:string", "Asset FQDN:string", "IP Address:string",
-            "User Identifier:string", "User AAD Object Id:string", "User On-Prem Sid:string", "User Principal Name:string",
-            "IP Subnet:string", "Range Name:string", "UserState:string", "Notification date:string", "Termination date:string",
-            "Employee Id:string", "Email:string", "Associated Privileged Account ID:string", "Associated Privileged Account:string",
-            "Service Identifier:string", "Service AAD Object Id:string", "Service On-Prem Sid:string", "Service Principal Name:string",
-            "Owner User Identifier:string", "Owner User AAD Object Id:string", "Owner User On-Prem Sid:string", "Owner User Principal Name:string",
-            "Tags:string"));
 
     private static SchemaTable Table(string name, IReadOnlyList<SchemaColumn> columns) => new(name, columns);
 
