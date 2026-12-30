@@ -1,7 +1,10 @@
 using System.ComponentModel;
+using System.Text.Json;
 using KqlValidator.Contracts;
 using KqlValidator.Operational;
 using KqlValidator.Validation;
+using ModelContextProtocol;
+using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 namespace KqlValidator.Mcp;
@@ -9,9 +12,9 @@ namespace KqlValidator.Mcp;
 [McpServerToolType]
 public sealed class KqlTools
 {
-    [McpServerTool(Name = "validate_kql", Title = "Validate KQL", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = "validate_kql", Title = "Validate KQL", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(ValidationResponse))]
     [Description("Validate Microsoft Defender XDR or Sentinel KQL during writing, editing, debugging, or review, including hunting and detection rules. Checks syntax, schema, and lint without execution. Returns valid, diagnostics with source spans, and inferred output columns; successful calls can return valid=false. Use validate_azure_monitor_transformation for DCR ingestion transformations.")]
-    public static Task<ValidationResponse> ValidateKql(
+    public static Task<CallToolResult> ValidateKql(
         IServiceProvider services,
         [Description("KQL query text, limited to 65,536 characters.")] string query,
         [Description("Choose the intended platform: xdr for Defender XDR, sentinel for Sentinel, or unified for their combined catalog. list_kql_environments lists catalogs and versions.")] KqlEnvironment environment,
@@ -20,18 +23,19 @@ public sealed class KqlTools
         [Description("Optional target: interactive-hunting requires hunting; sentinel-scheduled and sentinel-nrt require detection with sentinel; defender-scheduled and defender-nrt require detection with xdr or unified. If omitted, hunting infers interactive-hunting and detection infers the platform scheduled target; general has no target. NRT requires an explicit defender-nrt or sentinel-nrt target.")] KqlTarget? target = null,
         [Description("Optional lint controls; discover IDs and applicability with list_kql_lint_rules. Omit ruleSets for profile/target defaults; supplied ruleSets replace those defaults. enableRules adds rules, disableRules wins, minimumSeverity filters lint only, and enabled=false disables lint while preserving syntax and semantic checks.")] LintOptions? lint = null,
         CancellationToken cancellationToken = default) =>
-        services.GetRequiredService<AnalysisExecutor>().ExecuteAsync(new ValidateRequest(query, environment, profile, extensions, target, lint), cancellationToken);
+        ExecuteAsync(() => services.GetRequiredService<AnalysisExecutor>().ExecuteAsync(
+            new ValidateRequest(query, environment, profile, extensions, target, lint), cancellationToken));
 
-    [McpServerTool(Name = "validate_azure_monitor_transformation", Title = "Validate Azure Monitor transformation", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = "validate_azure_monitor_transformation", Title = "Validate Azure Monitor transformation", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(TransformationValidationResponse))]
     [Description("Validate Azure Monitor ingestion transformations from a data collection rule (DCR). Extract the expression from transformKql or transform.KQL and supply typed source columns. Checks supported features, TimeGenerated, and optional destination compatibility without execution. Returns valid, diagnostics, and inferred output columns; successful calls can return valid=false. Use validate_kql for ordinary hunting or detection queries.")]
-    public static Task<TransformationValidationResponse> ValidateAzureMonitorTransformation(
+    public static Task<CallToolResult> ValidateAzureMonitorTransformation(
         IServiceProvider services,
         [Description("Transformation expression using the virtual source table, limited to 65,536 characters. Extract transformKql or transform.KQL from a DCR document before calling.")] string query,
         [Description("Required incoming stream schema: objects with name and KQL scalar type, such as Time with type string. Obtain actual columns before validating. Source and destination schemas allow 5,000 columns combined.")] IReadOnlyList<ColumnDeclaration> sourceColumns,
         [Description("Optional destination columns as name/type objects. Checks output types and warns about extra columns Azure discards. Output must include TimeGenerated:datetime even when this schema is omitted.")] IReadOnlyList<ColumnDeclaration>? destinationColumns = null,
         CancellationToken cancellationToken = default) =>
-        services.GetRequiredService<AnalysisExecutor>().ExecuteTransformationAsync(
-            new TransformationValidationRequest(query, sourceColumns, destinationColumns), cancellationToken);
+        ExecuteAsync(() => services.GetRequiredService<AnalysisExecutor>().ExecuteTransformationAsync(
+            new TransformationValidationRequest(query, sourceColumns, destinationColumns), cancellationToken));
 
     [McpServerTool(Name = "list_kql_lint_rules", Title = "List KQL lint rules", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Discover lint rule IDs, rule sets, and applicability before configuring validate_kql lint controls or explaining a diagnostic. Returns default severities, default-enabled flags, and source links. Omit filters for all rules, including Azure Monitor transformations.")]
@@ -96,9 +100,9 @@ public sealed class KqlTools
         [Description("Opaque nextCursor; reuse the same filters, environment, and limit. Null means no further pages.")] string? cursor = null) =>
         services.GetRequiredService<SchemaQueryService>().ListStructures(environment, table, column, limit, cursor);
 
-    [McpServerTool(Name = "get_kql_structured_column", Title = "Get KQL structured column", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = "get_kql_structured_column", Title = "Get KQL structured column", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(StructuredDetailResponse))]
     [Description("Get nested fields, types, discriminator variants, and parsing guidance for a known table and column. Use list_kql_structured_columns to discover available columns or discriminator keys. Captured shapes and illustrative examples are incomplete; fields may be missing or have other types. Includes known combinations without shapes. Missing evidence leaves KQL validity unchanged. Translate descriptive paths into KQL before use.")]
-    public static StructuredDetailResponse GetKqlStructuredColumn(
+    public static CallToolResult GetKqlStructuredColumn(
         IServiceProvider services,
         [Description("Effective schema environment: xdr, sentinel, or unified.")] KqlEnvironment environment,
         [Description("Exact table name, matched case-insensitively.")] string table,
@@ -107,7 +111,7 @@ public sealed class KqlTools
         [Description("Include captured or illustrative upstream examples; defaults to false. Verify examples against actual payloads.")] bool includeExamples = false,
         [Description("Page size in discriminator combinations, defaults to 10, clamped to 1 through 100. Status and totalCount cover the full filtered result.")] int limit = 10,
         [Description("Opaque nextCursor; reuse all filters and options. Null means no further pages.")] string? cursor = null) =>
-        services.GetRequiredService<SchemaQueryService>().GetStructure(environment, table, column, discriminators, includeExamples, limit, cursor);
+        Execute(() => services.GetRequiredService<SchemaQueryService>().GetStructure(environment, table, column, discriminators, includeExamples, limit, cursor));
 
     [McpServerTool(Name = "get_kql_function", Title = "Get KQL function", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Get a known catalog function's typed parameters, optional arguments, return schema, and tabular input requirements, for example FileProfile or _Im_Dns. Includes mounted custom functions; missing functions return null (empty MCP content). Use search_kql_schema to find names. Use validate_kql to check calls to built-in scalar functions such as parse_json.")]
@@ -116,4 +120,62 @@ public sealed class KqlTools
         [Description("Effective schema catalog: xdr (Defender XDR), sentinel (Sentinel), or unified (combined).")] KqlEnvironment environment,
         [Description("Exact catalog function name, matched case-insensitively, for example FileProfile or _Im_Dns. Use search_kql_schema if unknown.")] string function) =>
         services.GetRequiredService<SchemaQueryService>().GetFunction(environment, function);
+
+    private static async Task<CallToolResult> ExecuteAsync<T>(Func<Task<T>> action)
+    {
+        try
+        {
+            return Success(await action());
+        }
+        catch (Exception exception) when (TryErrorMessage(exception, out var message))
+        {
+            return Error(message);
+        }
+    }
+
+    private static CallToolResult Execute<T>(Func<T> action)
+    {
+        try
+        {
+            return Success(action());
+        }
+        catch (Exception exception) when (TryErrorMessage(exception, out var message))
+        {
+            return Error(message);
+        }
+    }
+
+    private static CallToolResult Success<T>(T value)
+    {
+        var structured = JsonSerializer.SerializeToElement(value, McpJsonUtilities.DefaultOptions);
+        return new CallToolResult
+        {
+            Content = [new TextContentBlock { Text = structured.GetRawText() }],
+            StructuredContent = structured,
+        };
+    }
+
+    private static CallToolResult Error(string message) => new()
+    {
+        IsError = true,
+        Content = [new TextContentBlock { Text = message }],
+    };
+
+    private static bool TryErrorMessage(Exception exception, out string message)
+    {
+        switch (exception)
+        {
+            case RequestValidationException:
+            case AnalysisQueueFullException:
+            case AnalysisDeadlineExceededException:
+                message = exception.Message;
+                return true;
+            case ArgumentException:
+                message = "A request argument was invalid.";
+                return true;
+            default:
+                message = string.Empty;
+                return false;
+        }
+    }
 }
