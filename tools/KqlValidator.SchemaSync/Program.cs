@@ -11,7 +11,8 @@ const string xdrSchemaUrl = "https://xdrinternals.com/FullSchema-latest.json";
 const string actionTypesUrl = "https://xdrinternals.com/ActionTypeSchema-latest.json";
 const string logAnalyticsEndpoint = "https://api.loganalytics.azure.com/v1";
 const string logAnalyticsResource = "https://api.loganalytics.io";
-const string defenderXdrContentsUrl = "https://api.github.com/repos/MicrosoftDocs/defender-docs/contents/defender-xdr?ref=public";
+// MicrosoftDocs/defender-docs is no longer public; use the Microsoft Learn Markdown mirror.
+const string defenderXdrContentsUrl = "https://api.github.com/repos/merill/defender-docs-mirror/contents/defender-xdr?ref=main";
 const int maxConcurrentFetches = 8;
 JsonSerializerOptions indentedJsonOptions = new() { WriteIndented = true };
 
