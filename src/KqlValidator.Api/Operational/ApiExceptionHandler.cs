@@ -8,6 +8,12 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problemDetails, I
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)
     {
+        if (exception is OperationCanceledException && context.RequestAborted.IsCancellationRequested)
+        {
+            context.Response.StatusCode = 499;
+            return true;
+        }
+
         var (status, title, detail) = exception switch
         {
             RequestValidationException validation => (StatusCodes.Status400BadRequest, "Invalid validation request", validation.Message),
@@ -19,7 +25,6 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problemDetails, I
             ArgumentException => (StatusCodes.Status400BadRequest, "Invalid validation request", "A request argument was invalid."),
             AnalysisQueueFullException => (StatusCodes.Status429TooManyRequests, "Validation queue full", exception.Message),
             AnalysisDeadlineExceededException => (StatusCodes.Status504GatewayTimeout, "Validation deadline exceeded", exception.Message),
-            OperationCanceledException when context.RequestAborted.IsCancellationRequested => (499, "Request cancelled", "The client cancelled the request."),
             _ => (StatusCodes.Status500InternalServerError, "Unexpected validation failure",
                 environment.IsDevelopment() ? exception.ToString() : "The request could not be processed."),
         };

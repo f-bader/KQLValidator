@@ -69,6 +69,34 @@ public sealed class ApiExceptionHandlerTests
         Assert.DoesNotContain("secret", problem.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task Client_abort_sets_499_without_throwing_on_cancelled_token()
+    {
+        var services = new ServiceCollection();
+        services.AddProblemDetails();
+        services.AddLogging();
+        await using var provider = services.BuildServiceProvider();
+
+        var handler = new ApiExceptionHandler(
+            provider.GetRequiredService<IProblemDetailsService>(),
+            new ProductionEnvironment());
+        using var aborted = new CancellationTokenSource();
+        await aborted.CancelAsync();
+        var context = new DefaultHttpContext
+        {
+            RequestServices = provider,
+            RequestAborted = aborted.Token,
+        };
+        using var body = new MemoryStream();
+        context.Response.Body = body;
+
+        var handled = await handler.TryHandleAsync(context, new OperationCanceledException(aborted.Token), aborted.Token);
+
+        Assert.True(handled);
+        Assert.Equal(499, context.Response.StatusCode);
+        Assert.Equal(0, body.Length);
+    }
+
     private static async Task<(int Status, JsonElement Problem)> Handle(Exception exception)
     {
         var services = new ServiceCollection();
