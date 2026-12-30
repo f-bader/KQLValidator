@@ -466,29 +466,42 @@ internal sealed class SemanticLintInspector
 
     private TimeCoefficients? LinearTime(Expression expression, ColumnSymbol[] leftTimes, ColumnSymbol[] rightTimes, int depth)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (depth > 64) return null;
-        expression = Unwrap(expression);
-        if (expression.ConstantValue is TimeSpan) return new(0, 0);
-        if (expression is PrefixUnaryExpression unary && unary.Operator.Text is "+" or "-" && unary.Expression.ConstantValue is TimeSpan) return new(0, 0);
-        if (expression.ReferencedSymbol is ColumnSymbol column)
+        var visits = 0;
+        var memo = new Dictionary<VariableSymbol, TimeCoefficients?>();
+        return Eval(expression, depth);
+
+        TimeCoefficients? Eval(Expression current, int currentDepth)
         {
-            var left = leftTimes.Any(c => CarriesColumn(column, c, new HashSet<ColumnSymbol>(), 0));
-            var right = rightTimes.Any(c => CarriesColumn(column, c, new HashSet<ColumnSymbol>(), 0));
-            if (left != right) return left ? new(1, 0) : new(0, 1);
-            return column.Source is Expression source ? LinearTime(source, leftTimes, rightTimes, depth + 1) : null;
+            cancellationToken.ThrowIfCancellationRequested();
+            if (currentDepth > 64 || ++visits > 4096) return null;
+            current = Unwrap(current);
+            if (current.ConstantValue is TimeSpan) return new(0, 0);
+            if (current is PrefixUnaryExpression unary && unary.Operator.Text is "+" or "-" && unary.Expression.ConstantValue is TimeSpan) return new(0, 0);
+            if (current.ReferencedSymbol is ColumnSymbol column)
+            {
+                var left = leftTimes.Any(c => CarriesColumn(column, c, new HashSet<ColumnSymbol>(), 0));
+                var right = rightTimes.Any(c => CarriesColumn(column, c, new HashSet<ColumnSymbol>(), 0));
+                if (left != right) return left ? new(1, 0) : new(0, 1);
+                return column.Source is Expression source ? Eval(source, currentDepth + 1) : null;
+            }
+            if (current is NameReference { ReferencedSymbol: VariableSymbol { Source: { } variableSource } variable })
+            {
+                if (memo.TryGetValue(variable, out var cached)) return cached;
+                memo[variable] = null;
+                var evaluated = Eval(variableSource, currentDepth + 1);
+                memo[variable] = evaluated;
+                return evaluated;
+            }
+            if (current is BinaryExpression binary && binary.Operator.Text is "+" or "-")
+            {
+                var left = Eval(binary.Left, currentDepth + 1);
+                var right = Eval(binary.Right, currentDepth + 1);
+                if (left is null || right is null) return null;
+                var sign = binary.Operator.Text == "+" ? 1 : -1;
+                return new(left.Left + sign * right.Left, left.Right + sign * right.Right);
+            }
+            return null;
         }
-        if (expression is NameReference { ReferencedSymbol: VariableSymbol { Source: { } variableSource } })
-            return LinearTime(variableSource, leftTimes, rightTimes, depth + 1);
-        if (expression is BinaryExpression binary && binary.Operator.Text is "+" or "-")
-        {
-            var left = LinearTime(binary.Left, leftTimes, rightTimes, depth + 1);
-            var right = LinearTime(binary.Right, leftTimes, rightTimes, depth + 1);
-            if (left is null || right is null) return null;
-            var sign = binary.Operator.Text == "+" ? 1 : -1;
-            return new(left.Left + sign * right.Left, left.Right + sign * right.Right);
-        }
-        return null;
     }
 
     private sealed record TimeCoefficients(int Left, int Right);
@@ -503,29 +516,54 @@ internal sealed class SemanticLintInspector
         return false;
     }
 
-    private bool Remote(Expression expression, int depth = 0)
+    private bool Remote(Expression expression)
     {
-        if (depth > 64) return true;
-        var remote = false;
-        SyntaxElement.WalkNodes(expression, n =>
+        var visited = new HashSet<VariableSymbol>();
+        var visits = 0;
+        return Walk(expression, 0);
+
+        bool Walk(Expression current, int depth)
         {
-            if (n is FunctionCallExpression call && Builtin(call) is "cluster" or "database") remote = true;
-            if (n is NameReference { ReferencedSymbol: VariableSymbol { Source: { } source } }) remote |= Remote(source, depth + 1);
-        });
-        return remote;
+            cancellationToken.ThrowIfCancellationRequested();
+            if (depth > 64 || ++visits > 4096) return true;
+            var remote = false;
+            SyntaxElement.WalkNodes(current, n =>
+            {
+                if (remote) return;
+                cancellationToken.ThrowIfCancellationRequested();
+                if (n is FunctionCallExpression call && Builtin(call) is "cluster" or "database")
+                {
+                    remote = true;
+                    return;
+                }
+                if (n is NameReference { ReferencedSymbol: VariableSymbol { Source: { } source } variable } && visited.Add(variable))
+                    remote |= Walk(source, depth + 1);
+            });
+            return remote;
+        }
     }
 
-    private bool StaticStrings(Expression expression, List<string> values, int depth = 0)
+    private bool StaticStrings(Expression expression, List<string> values)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (depth > 64) return false;
-        expression = Unwrap(expression);
-        if (expression.ConstantValue is string value && expression.ResultType == ScalarTypes.String) { values.Add(value); return true; }
-        if (expression is NameReference { ReferencedSymbol: VariableSymbol { Source: { } source } }) return StaticStrings(source, values, depth + 1);
-        if (expression is DynamicExpression dynamic) return StaticStrings(dynamic.Expression, values, depth + 1);
-        if (expression is JsonArrayExpression array)
-            return array.Values.All(v => StaticStrings(v.Element, values, depth + 1));
-        return false;
+        var visited = new HashSet<VariableSymbol>();
+        return Collect(expression, 0);
+
+        bool Collect(Expression current, int depth)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (depth > 64) return false;
+            current = Unwrap(current);
+            if (current.ConstantValue is string value && current.ResultType == ScalarTypes.String) { values.Add(value); return true; }
+            if (current is NameReference { ReferencedSymbol: VariableSymbol { Source: { } source } variable })
+            {
+                if (!visited.Add(variable)) return false;
+                return Collect(source, depth + 1);
+            }
+            if (current is DynamicExpression dynamic) return Collect(dynamic.Expression, depth + 1);
+            if (current is JsonArrayExpression array)
+                return array.Values.All(v => Collect(v.Element, depth + 1));
+            return false;
+        }
     }
 
     private JsonElement? StaticJson(Expression expression, int depth)
