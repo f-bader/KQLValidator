@@ -140,6 +140,8 @@ builder.Services.AddMcpServer(options =>
     .WithTools<KqlTools>();
 
 var app = builder.Build();
+if (app.Configuration.GetValue<bool>("ReverseProxy:TrustForwardedHeaders"))
+    app.UseForwardedHeaders();
 // OnStarting survives the response reset the exception handler performs, so every
 // response - including Problem Details - carries nosniff.
 app.Use((context, next) =>
@@ -182,12 +184,12 @@ app.Use(async (context, next) =>
 
     await next();
 });
+#endif
+app.UseRateLimiter();
+#if STATUS_SITE_ENABLED
 app.UseDefaultFiles();
 app.UseStaticFiles();
 #endif
-if (app.Configuration.GetValue<bool>("ReverseProxy:TrustForwardedHeaders"))
-    app.UseForwardedHeaders();
-app.UseRateLimiter();
 
 app.MapGet("/", () => new ServiceDiscovery(
     "kql-validator",
