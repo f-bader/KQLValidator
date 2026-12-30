@@ -1236,6 +1236,27 @@ public sealed class ValidationTests
         Assert.True(join.Valid, Messages(join));
     }
 
+    [Fact]
+    public void Nrt_url_string_literal_does_not_mask_following_clauses_or_trigger_regex_error()
+    {
+        var joinAfterUrl = Validate(
+            """DeviceNetworkEvents | where RemoteUrl == "https://example.com" | join (DeviceProcessEvents) on DeviceId""",
+            profile: LintProfile.Detection,
+            target: KqlTarget.DefenderNrt);
+        var timeAfterUrl = Validate(
+            """DeviceNetworkEvents | where RemoteUrl == "https://example.com" | where Timestamp > ago(1h) | project Timestamp, DeviceId, ReportId""",
+            profile: LintProfile.Detection,
+            target: KqlTarget.DefenderNrt);
+        var urlRegex = Validate(
+            """DeviceNetworkEvents | where RemoteUrl matches regex "https://example.com" | project Timestamp, DeviceId, ReportId""",
+            profile: LintProfile.Detection,
+            target: KqlTarget.DefenderNrt);
+
+        Assert.Contains(joinAfterUrl.Diagnostics, d => d.RuleId == "KQLN001");
+        Assert.Contains(timeAfterUrl.Diagnostics, d => d.RuleId == "KQLN007");
+        Assert.DoesNotContain(urlRegex.Diagnostics, d => d.RuleId == "KQLN005");
+    }
+
     private ValidationResponse Validate(
         string query,
         KqlEnvironment environment = KqlEnvironment.Xdr,

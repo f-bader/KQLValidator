@@ -33,8 +33,7 @@ public sealed class DefenderNrtValidator
 
     private static readonly IReadOnlySet<string> ScalarTypes = AzureMonitorTransformationFeatures.ScalarTypes;
 
-    private static readonly Regex Comment = new(@"(?m)//[^\r\n]*|/\*[\s\S]*?\*/", RegexOptions.CultureInvariant, RegexTimeout);
-    private static readonly Regex StringLiteral = new("""@"(?:""|[^"])*"|@'(?:''|[^'])*'|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""", RegexOptions.CultureInvariant, RegexTimeout);
+    private static readonly Regex StringOrComment = new("""(?<literal>@"(?:""|[^"])*"|@'(?:''|[^'])*'|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|//[^\r\n]*|/\*[\s\S]*?\*/""", RegexOptions.CultureInvariant, RegexTimeout);
     private static readonly Regex MultiInput = new(@"(?im)(?:^|[;|])\s*(?:join\b|union\b)|\bexternaldata\s*\(", RegexOptions.CultureInvariant, RegexTimeout);
     private static readonly Regex LocalFunction = new(@"(?im)(?:^|;)\s*let\s+(?<name>[A-Za-z_]\w*)\s*=\s*\((?<parameters>[^)]*)\)\s*\{", RegexOptions.CultureInvariant, RegexTimeout);
     private static readonly Regex RegexRhs = new("""(?is)\bmatches\s+regex\s+(?<value>@"(?:""|[^"])*"|@'(?:''|[^'])*'|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[A-Za-z_]\w*|[^\s|;]+)""", RegexOptions.CultureInvariant, RegexTimeout);
@@ -128,9 +127,10 @@ public sealed class DefenderNrtValidator
                 "Defender continuous NRT rules do not support join, union, or externaldata. Rewrite this as a single-input query or use a scheduled detection.", match.Index, match.Length);
         }
 
-        foreach (Match match in Comment.Matches(MaskStringLiterals(query)))
+        foreach (Match match in StringOrComment.Matches(query))
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (match.Groups["literal"].Success) continue;
             Add(diagnostics, policy, query, "KQLN002",
                 "Defender continuous NRT rules do not support comments in deployed KQL. Remove the comment or use a scheduled target if comments must remain.", match.Index, match.Length);
         }
@@ -248,9 +248,19 @@ public sealed class DefenderNrtValidator
         return match.Success ? (match.Index, match.Length) : (0, 1);
     }
 
-    private static string MaskCommentsAndStrings(string query) => MaskStringLiterals(MaskComments(query));
+    private static string MaskCommentsAndStrings(string query) =>
+        StringOrComment.Replace(query, match => BlankPreservingNewlines(match.Value));
 
-    private static string MaskComments(string query) => Comment.Replace(query, match => new string(' ', match.Length));
+    private static string MaskComments(string query) =>
+        StringOrComment.Replace(query, match => match.Groups["literal"].Success ? match.Value : BlankPreservingNewlines(match.Value));
 
-    private static string MaskStringLiterals(string query) => StringLiteral.Replace(query, match => new string(' ', match.Length));
+    private static string BlankPreservingNewlines(string text)
+    {
+        if (!text.Contains('\n') && !text.Contains('\r'))
+            return new string(' ', text.Length);
+        var buffer = new char[text.Length];
+        for (var i = 0; i < text.Length; i++)
+            buffer[i] = text[i] is '\r' or '\n' ? text[i] : ' ';
+        return new string(buffer);
+    }
 }
