@@ -38,30 +38,33 @@ public sealed partial class RequestValidator(SchemaCatalog catalog, LintRuleCata
         var tables = extensions.Tables ?? [];
         var functions = extensions.Functions ?? [];
         var watchlists = extensions.Watchlists ?? [];
-        foreach (var table in tables)
-        {
-            ValidateIdentifier(table.Name, "table name");
-            if (table.Columns is null)
-                throw new RequestValidationException("extensions.tables", $"Table '{table.Name}' requires columns.");
-            ValidateColumns(table.Columns, $"table '{table.Name}'");
-        }
-
-        foreach (var watchlist in watchlists)
-        {
-            ValidateWatchlistAlias(watchlist.Name);
-            if (watchlist.Columns is null)
-                throw new RequestValidationException("extensions.watchlists", $"Watchlist '{watchlist.Name}' requires columns.");
-            ValidateColumns(watchlist.Columns, $"watchlist '{watchlist.Name}'");
-        }
-
-        foreach (var function in functions)
-            ValidateFunction(function);
+        if (tables.FirstOrDefault(x => x.Columns is null) is { } tableWithoutColumns)
+            throw new RequestValidationException("extensions.tables", $"Table '{tableWithoutColumns.Name}' requires columns.");
+        if (watchlists.FirstOrDefault(x => x.Columns is null) is { } watchlistWithoutColumns)
+            throw new RequestValidationException("extensions.watchlists", $"Watchlist '{watchlistWithoutColumns.Name}' requires columns.");
+        if (functions.FirstOrDefault(x => x.Returns is null) is { } functionWithoutReturns)
+            throw new RequestValidationException("extensions.functions", $"Function '{functionWithoutReturns.Name}' requires a return declaration.");
 
         var columnCount = tables.Sum(x => x.Columns.Count) +
             functions.Sum(x => x.Returns.Columns?.Count ?? 0) +
             watchlists.Sum(x => x.Columns.Count);
         if (columnCount > MaxColumns) throw Limit("columns", MaxColumns);
         if (functions.Sum(x => x.Parameters?.Count ?? 0) > MaxParameters) throw Limit("function parameters", MaxParameters);
+
+        foreach (var table in tables)
+        {
+            ValidateIdentifier(table.Name, "table name");
+            ValidateColumns(table.Columns, $"table '{table.Name}'");
+        }
+
+        foreach (var watchlist in watchlists)
+        {
+            ValidateWatchlistAlias(watchlist.Name);
+            ValidateColumns(watchlist.Columns, $"watchlist '{watchlist.Name}'");
+        }
+
+        foreach (var function in functions)
+            ValidateFunction(function);
 
         var schema = catalog.Get(request.Environment);
         var names = new HashSet<string>(schema.Tables.Keys.Concat(schema.Functions.Keys), StringComparer.OrdinalIgnoreCase);

@@ -160,6 +160,18 @@ public sealed class TransformationValidationTests
         Assert.Contains(result.Diagnostics, x => x.RuleId == "KQLT003" && x.Severity == DiagnosticSeverity.Error);
     }
 
+    [Fact]
+    public void Parse_pattern_literal_containing_kind_regex_does_not_trigger_KQLT005()
+    {
+        var result = Validate(
+            "source | parse Message with 'kind=regex ' Value:string | extend TimeGenerated = now()",
+            [new("Message", "string")]);
+
+        Assert.True(result.Valid, Messages(result));
+        Assert.DoesNotContain(result.Diagnostics, x => x.RuleId == "KQLT005");
+        Assert.Contains(new LintRuleCatalog().List(profile: "transformation"), r => r.RuleId == "KQLP007");
+    }
+
     private static TransformationValidationResponse Validate(
         string query,
         IReadOnlyList<ColumnDeclaration> source,

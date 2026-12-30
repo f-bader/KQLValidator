@@ -96,17 +96,28 @@ public sealed class DefenderNrtFeatures
             new[] { Type(left) }.Concat(args.Select(Type).Distinct().Order(StringComparer.Ordinal)).ToArray(), token);
     }
 
-    private static bool LiteralVariable(Expression expression) => expression is NameReference
+    private static Expression Unwrap(Expression expression)
+    {
+        while (expression is ParenthesizedExpression parenthesized)
+            expression = parenthesized.Expression;
+        return expression;
+    }
+
+    private static bool LiteralVariable(Expression expression) => Unwrap(expression) is NameReference
     {
         ReferencedSymbol: VariableSymbol { Source: LiteralExpression },
     };
 
-    private static string MembershipShape(Expression expression) => expression is NameReference
+    private static string MembershipShape(Expression expression)
     {
-        ReferencedSymbol: VariableSymbol { Type: var type },
-    } && type == ScalarTypes.String && !LiteralVariable(expression) ? "expression" : Shape(expression);
+        expression = Unwrap(expression);
+        return expression is NameReference
+        {
+            ReferencedSymbol: VariableSymbol { Type: var type },
+        } && type == ScalarTypes.String && !LiteralVariable(expression) ? "expression" : Shape(expression);
+    }
 
-    private static string Shape(Expression expression) => expression switch
+    private static string Shape(Expression expression) => Unwrap(expression) switch
     {
         DynamicExpression { Expression: JsonArrayExpression } => "dynamic-array",
         DynamicExpression { Expression: JsonObjectExpression } => "dynamic-object",
@@ -116,7 +127,7 @@ public sealed class DefenderNrtFeatures
         _ => "expression",
     };
 
-    private static bool Literal(Expression expression) => expression is LiteralExpression or DynamicExpression;
+    private static bool Literal(Expression expression) => Unwrap(expression) is LiteralExpression or DynamicExpression;
     private static string Type(Expression expression) => expression.ResultType?.Name ?? "unknown";
     private static NrtFeatureUse Use(string kind, string name, string shape, string[] types, SyntaxElement span) =>
         new(kind, name, shape, types, span.TextStart, span.Width);

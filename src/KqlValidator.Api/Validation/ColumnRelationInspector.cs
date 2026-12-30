@@ -110,61 +110,96 @@ internal sealed class ColumnRelationInspector
         }
     }
 
-    private static string? JoinSide(Expression expression) => expression switch
+    private string? JoinSide(Expression expression, int depth = 0)
     {
-        PathExpression { Expression: NameReference name } when name.SimpleName is "$left" or "$right" => name.SimpleName,
-        ParenthesizedExpression p => JoinSide(p.Expression),
-        _ => null,
-    };
+        if (depth > 64) return null;
+        return expression switch
+        {
+            PathExpression { Expression: NameReference name } when name.SimpleName is "$left" or "$right" => name.SimpleName,
+            PathExpression path => JoinSide(path.Expression, depth + 1),
+            ElementExpression element => JoinSide(element.Expression, depth + 1),
+            SimpleNamedExpression named => JoinSide(named.Expression, depth + 1),
+            ParenthesizedExpression p => JoinSide(p.Expression, depth + 1),
+            FunctionCallExpression call when call.ReferencedSymbol is FunctionSymbol function && !customFunctions.Contains(function) =>
+                call.ArgumentList.Expressions.Count == 1 && function.Name is "tostring" or "parse_json" or "todynamic" or "tolower" or "toupper"
+                    ? JoinSide(call.ArgumentList.Expressions[0].Element, depth + 1)
+                    : call.ArgumentList.Expressions.Count == 2 && function.Name == "trim_end"
+                        ? JoinSide(call.ArgumentList.Expressions[1].Element, depth + 1)
+                        : null,
+            _ => null,
+        };
+    }
 
-    private Origin? Resolve(Expression expression, int depth = 0)
+    private Origin? Resolve(Expression expression, int depth = 0) => Resolve(expression, depth, out _);
+
+    private Origin? Resolve(Expression expression, int depth, out bool truncated)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (depth > 64) return null;
+        if (depth > 64)
+        {
+            truncated = true;
+            return null;
+        }
+        truncated = false;
         if (expression.ReferencedSymbol is ColumnSymbol column)
-            return ResolveColumn(column, depth + 1);
+            return ResolveColumn(column, depth + 1, out truncated);
         switch (expression)
         {
             case ParenthesizedExpression parenthesized:
-                return Resolve(parenthesized.Expression, depth + 1);
+                return Resolve(parenthesized.Expression, depth + 1, out truncated);
             case SimpleNamedExpression named:
-                return Resolve(named.Expression, depth + 1);
+                return Resolve(named.Expression, depth + 1, out truncated);
             case PathExpression path when path.Selector is NameReference selector:
-                return Append(Resolve(path.Expression, depth + 1), selector.SimpleName);
+                return Append(Resolve(path.Expression, depth + 1, out truncated), selector.SimpleName);
             case ElementExpression element when element.Selector is BracketedExpression bracket && bracket.Expression.ConstantValue is string property:
-                return Append(Resolve(element.Expression, depth + 1), property);
+                return Append(Resolve(element.Expression, depth + 1, out truncated), property);
             case FunctionCallExpression call when call.ReferencedSymbol is FunctionSymbol function && !customFunctions.Contains(function):
                 var args = call.ArgumentList.Expressions;
                 if (args.Count == 1 && function.Name is "tostring" or "parse_json" or "todynamic" or "tolower" or "toupper")
                 {
-                    var origin = Resolve(args[0].Element, depth + 1);
+                    var origin = Resolve(args[0].Element, depth + 1, out truncated);
                     return origin is null ? null : origin with { CaseFolded = origin.CaseFolded || function.Name is "tolower" or "toupper" };
                 }
                 // The source's AAD Graph example removes only trailing Base64 padding.
                 if (args.Count == 2 && function.Name == "trim_end" && args[0].Element.ConstantValue is string pattern && pattern == "=+")
-                    return Resolve(args[1].Element, depth + 1);
+                    return Resolve(args[1].Element, depth + 1, out truncated);
                 return null;
             default:
                 return null;
         }
     }
 
-    private Origin? ResolveColumn(ColumnSymbol column, int depth)
+    private Origin? ResolveColumn(ColumnSymbol column, int depth) => ResolveColumn(column, depth, out _);
+
+    private Origin? ResolveColumn(ColumnSymbol column, int depth, out bool truncated)
     {
-        if (depth > 64) return null;
+        if (depth > 64)
+        {
+            truncated = true;
+            return null;
+        }
+        truncated = false;
         if (physical.TryGetValue(column, out var origin)) return origin;
         if (cache.TryGetValue(column, out var cached)) return cached;
         cache[column] = null; // Guard recursive symbol sources.
         if (column.Source is Expression source)
-            origin = Resolve(source, depth + 1);
+            origin = Resolve(source, depth + 1, out truncated);
         else if (column.OriginalColumns.Count > 0)
         {
-            var originals = column.OriginalColumns.Select(c => ResolveColumn(c, depth + 1)).ToArray();
+            var originals = new Origin?[column.OriginalColumns.Count];
+            for (var i = 0; i < column.OriginalColumns.Count; i++)
+            {
+                originals[i] = ResolveColumn(column.OriginalColumns[i], depth + 1, out var branchTruncated);
+                truncated |= branchTruncated;
+            }
             // Even same-family union branches can represent different identities and scopes.
             origin = originals.All(o => o is not null) && originals.Distinct().Count() == 1 ? originals[0] : null;
         }
         else origin = null;
-        cache[column] = origin;
+        if (truncated)
+            cache.Remove(column);
+        else
+            cache[column] = origin;
         return origin;
     }
 

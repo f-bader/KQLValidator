@@ -331,8 +331,18 @@ public sealed partial class KqlLinter
     private static string MaskComments(string query) => Regex.Replace(
         query,
         """(?<literal>@"(?:""|[^"])*"|@'(?:''|[^'])*'|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|//[^\r\n]*|/\*[\s\S]*?\*/""",
-        m => m.Groups["literal"].Success ? m.Value : new string(' ', m.Length),
+        m => m.Groups["literal"].Success ? m.Value : BlankPreservingNewlines(m.Value),
         RegexOptions.CultureInvariant, RegexTimeout);
+
+    private static string BlankPreservingNewlines(string text)
+    {
+        if (!text.Contains('\n') && !text.Contains('\r'))
+            return new string(' ', text.Length);
+        var buffer = new char[text.Length];
+        for (var i = 0; i < text.Length; i++)
+            buffer[i] = text[i] is '\r' or '\n' ? text[i] : ' ';
+        return new string(buffer);
+    }
 
     private static string MaskStringLiterals(string query) => Regex.Replace(
         query,
