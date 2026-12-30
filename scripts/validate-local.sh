@@ -25,7 +25,7 @@ if command -v az >/dev/null 2>&1; then
   az bicep build --file infra/budget.bicep --outfile /tmp/kql-validator-budget.json
 fi
 
-bash -n scripts/smoke-test.sh scripts/deploy-lab.sh scripts/validate-local.sh
+bash -n scripts/smoke-test.sh scripts/deploy-lab.sh scripts/validate-local.sh scripts/validate-status-site-build.sh
 
 if command -v docker >/dev/null 2>&1; then
   docker build --tag kql-validator:local .

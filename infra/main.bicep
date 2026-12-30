@@ -32,6 +32,9 @@ param storageAccountName string = ''
 @description('Classic Azure Files share containing custom-schema.json.')
 param schemaShareName string = 'schema-catalog'
 
+@description('SHA-256 hash of custom-schema.json so catalog updates trigger a new Container App revision.')
+param schemaOverlayHash string = ''
+
 resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' existing = {
   name: registryName
 }
@@ -66,12 +69,17 @@ resource pullIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-
   name: '${appName}-pull'
 }
 
-var customSchemaEnvironmentVariables = customSchemaEnabled ? [
+var customSchemaEnvironmentVariables = customSchemaEnabled ? concat([
   {
     name: 'SchemaOverlay__Path'
     value: '/mnt/custom-schema/custom-schema.json'
   }
-] : []
+], !empty(schemaOverlayHash) ? [
+  {
+    name: 'SchemaOverlay__Hash'
+    value: schemaOverlayHash
+  }
+] : []) : []
 
 var customSchemaVolumeMounts = customSchemaEnabled ? [
   {
@@ -150,6 +158,17 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
             memory: '0.5Gi'
           }
           probes: [
+            {
+              type: 'Startup'
+              httpGet: {
+                path: '/health/live'
+                port: 8080
+                scheme: 'HTTP'
+              }
+              periodSeconds: 2
+              timeoutSeconds: 5
+              failureThreshold: 15
+            }
             {
               type: 'Liveness'
               httpGet: {

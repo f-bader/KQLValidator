@@ -26,8 +26,10 @@ function Get-NrtHttpFailure {
             if ($response.PSObject.Properties['Headers'] -and $response.Headers) {
                 try {
                     $header = $response.Headers.RetryAfter
-                    if ($header.Delta) { $retryAfter = $header.Delta.TotalSeconds }
-                    elseif ($header.Date) { $retryAfter = [Math]::Max(0, ($header.Date - [DateTimeOffset]::UtcNow).TotalSeconds) }
+                    if ($null -ne $header) {
+                        if ($header.Delta) { $retryAfter = $header.Delta.TotalSeconds }
+                        elseif ($header.Date) { $retryAfter = [Math]::Max(0, ($header.Date - [DateTimeOffset]::UtcNow).TotalSeconds) }
+                    }
                 } catch { }
             }
         }
@@ -80,7 +82,7 @@ function Invoke-NrtProbe {
             }
             $status = if ($null -eq $httpStatus) { 'transport-error' } else { 'http-error' }
             if ($attempt -eq $MaxAttempts -or ($null -ne $httpStatus -and $httpStatus -ne 429 -and $httpStatus -lt 500)) { break }
-            $seconds = if ($null -ne $failure.RetryAfter) { $failure.RetryAfter } else { [Math]::Pow(2, $attempt) }
+            $seconds = if ($null -ne $failure.RetryAfter) { [Math]::Min(120, [Math]::Max(0, $failure.RetryAfter)) } else { [Math]::Pow(2, $attempt) }
             # Split long Retry-After intervals into interruptible waits.
             while ($seconds -gt 0) {
                 $chunk = [Math]::Min(30, $seconds)
