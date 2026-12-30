@@ -258,4 +258,17 @@ public sealed class SemanticLintTests
         Assert.Contains("does not support", diagnostic.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("watchlist", diagnostic.Message, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void Deeply_nested_predicates_and_pipes_do_not_overflow_stack()
+    {
+        var chainedAnd = string.Join(" and ", Enumerable.Repeat("ActionType == 'Test'", 120));
+        var chainedPipes = "let x = DeviceEvents" + string.Concat(Enumerable.Repeat(" | where ActionType != ''", 120)) + " | take 1; union x, x";
+
+        var andResult = Check($"DeviceEvents | where {chainedAnd}", "KQLO001");
+        var pipeResult = Check(chainedPipes, "KQLP017");
+
+        Assert.True(andResult.Valid);
+        Assert.True(pipeResult.Valid);
+    }
 }

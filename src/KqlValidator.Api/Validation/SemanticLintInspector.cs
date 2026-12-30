@@ -232,11 +232,12 @@ internal sealed class SemanticLintInspector
         return false;
     }
 
-    private bool WindowsPredicate(Expression expression)
+    private bool WindowsPredicate(Expression expression, int depth = 0)
     {
+        if (depth > 64) return false;
         expression = Unwrap(expression);
         if (expression is BinaryExpression { Kind: SyntaxKind.AndExpression } and)
-            return WindowsPredicate(and.Left) || WindowsPredicate(and.Right);
+            return WindowsPredicate(and.Left, depth + 1) || WindowsPredicate(and.Right, depth + 1);
         if (expression is not BinaryExpression binary || binary.Operator.Text is not ("==" or "=~" or "startswith" or "startswith_cs")) return false;
         return Resolve(binary.Left) is { Column: "FolderPath" or "InitiatingProcessFolderPath" } &&
             binary.Right.ConstantValue is string path && WindowsPath(path);
@@ -277,13 +278,26 @@ internal sealed class SemanticLintInspector
         return found;
     }
 
-    private static bool Sorted(Expression expression) => expression switch
+    private static bool Sorted(Expression expression)
     {
-        ParenthesizedExpression p => Sorted(p.Expression),
-        PipeExpression { Operator: SortOperator or TopOperator } => true,
-        PipeExpression p when p.Operator is FilterOperator or ProjectOperator or ProjectAwayOperator or ProjectRenameOperator or ExtendOperator => Sorted(p.Expression),
-        _ => false,
-    };
+        var current = expression;
+        while (true)
+        {
+            switch (current)
+            {
+                case ParenthesizedExpression p:
+                    current = p.Expression;
+                    break;
+                case PipeExpression { Operator: SortOperator or TopOperator }:
+                    return true;
+                case PipeExpression p when p.Operator is FilterOperator or ProjectOperator or ProjectAwayOperator or ProjectRenameOperator or ExtendOperator:
+                    current = p.Expression;
+                    break;
+                default:
+                    return false;
+            }
+        }
+    }
 
     private void CheckProvenance(SummarizeOperator summarize)
     {
@@ -364,11 +378,12 @@ internal sealed class SemanticLintInspector
             Add("KQLQ005", "These event streams are joined without a recognized cross-input time proximity constraint. Review whether temporal correlation is required; a suitable window depends on the behavior being detected.", join);
     }
 
-    private bool JoinKeys(Expression expression, TableSymbol left, TableSymbol right, List<(ColumnSymbol Left, ColumnSymbol Right)> keys)
+    private bool JoinKeys(Expression expression, TableSymbol left, TableSymbol right, List<(ColumnSymbol Left, ColumnSymbol Right)> keys, int depth = 0)
     {
+        if (depth > 64) return false;
         expression = Unwrap(expression);
         if (expression is BinaryExpression { Kind: SyntaxKind.AndExpression } and)
-            return JoinKeys(and.Left, left, right, keys) && JoinKeys(and.Right, left, right, keys);
+            return JoinKeys(and.Left, left, right, keys, depth + 1) && JoinKeys(and.Right, left, right, keys, depth + 1);
         if (expression is NameReference name)
         {
             var l = left.Columns.FirstOrDefault(c => c.Name == name.SimpleName);
@@ -402,11 +417,12 @@ internal sealed class SemanticLintInspector
     }
 
     // Bit 1 bounds the lower event-time delta, bit 2 the upper. One-sided ordering alone is not proximity.
-    private int TimeBounds(Expression condition, ColumnSymbol[] leftTimes, ColumnSymbol[] rightTimes)
+    private int TimeBounds(Expression condition, ColumnSymbol[] leftTimes, ColumnSymbol[] rightTimes, int depth = 0)
     {
+        if (depth > 64) return 0;
         condition = Unwrap(condition);
         if (condition is BinaryExpression { Kind: SyntaxKind.AndExpression } and)
-            return TimeBounds(and.Left, leftTimes, rightTimes) | TimeBounds(and.Right, leftTimes, rightTimes);
+            return TimeBounds(and.Left, leftTimes, rightTimes, depth + 1) | TimeBounds(and.Right, leftTimes, rightTimes, depth + 1);
         if (condition is BetweenExpression between && between.Operator.Text == "between")
             return ComparisonBound(between.Left, between.Right.First, ">=", leftTimes, rightTimes) |
                 ComparisonBound(between.Left, between.Right.Second, "<=", leftTimes, rightTimes);
@@ -591,12 +607,24 @@ internal sealed class SemanticLintInspector
 
     private string? Builtin(FunctionCallExpression call) => call.ReferencedSymbol is FunctionSymbol f && builtins.Contains(f) ? f.Name : null;
     private static IReadOnlyList<Expression> Arguments(FunctionCallExpression call) => call.ArgumentList.Expressions.Select(a => a.Element).ToArray();
-    private static Expression Unwrap(Expression expression) => expression switch
+    private static Expression Unwrap(Expression expression)
     {
-        ParenthesizedExpression p => Unwrap(p.Expression),
-        SimpleNamedExpression n => Unwrap(n.Expression),
-        _ => expression,
-    };
+        var current = expression;
+        while (true)
+        {
+            switch (current)
+            {
+                case ParenthesizedExpression p:
+                    current = p.Expression;
+                    break;
+                case SimpleNamedExpression n:
+                    current = n.Expression;
+                    break;
+                default:
+                    return current;
+            }
+        }
+    }
     private static bool KnownScalar(TypeSymbol? type) => type is ScalarSymbol && type != ScalarTypes.Unknown;
     private static bool Materialized(SyntaxList<NamedParameter> parameters) => parameters.Any(p => p.Name.SimpleName == "hint.materialized" && p.Expression.ConstantValue is true);
     private static string? JoinSide(Expression expression) => expression is PathExpression { Expression: NameReference name } ? name.SimpleName : null;
