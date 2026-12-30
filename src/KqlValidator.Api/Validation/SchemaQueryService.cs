@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Globalization;
 using System.Text;
 using KqlValidator.Contracts;
 
@@ -96,11 +97,11 @@ public sealed class SchemaQueryService
 
     private static int DecodeCursor(string? cursor)
     {
-        if (string.IsNullOrWhiteSpace(cursor)) return 0;
+        if (string.IsNullOrWhiteSpace(cursor) || cursor.Length > 32) return 0;
         try
         {
             var value = Encoding.UTF8.GetString(Convert.FromBase64String(cursor));
-            return int.TryParse(value, out var offset) && offset >= 0 ? offset : 0;
+            return int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var offset) ? offset : 0;
         }
         catch (FormatException) { return 0; }
     }

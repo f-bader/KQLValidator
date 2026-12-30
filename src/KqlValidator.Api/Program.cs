@@ -280,7 +280,7 @@ api.MapGet("/environments/{environment}/tables/{table}/columns/{column}/structur
     TryEnvironment(environment, out var parsed)
         ? Results.Ok(schemas.GetStructure(parsed, table, column,
             discriminators is null ? null : StructuredColumnCatalog.ParseDiscriminators(discriminators)
-                ?? throw new ArgumentException("discriminators must be a JSON object."),
+                ?? throw new RequestValidationException("discriminators", "discriminators must be a JSON object."),
             includeExamples ?? false, limit ?? 10, cursor))
         : UnknownEnvironment())
     .Produces<StructuredDetailResponse>()
