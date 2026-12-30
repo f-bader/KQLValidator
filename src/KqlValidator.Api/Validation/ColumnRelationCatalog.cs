@@ -109,7 +109,7 @@ public sealed class ColumnRelationCatalog
         if (value.Version != 1 || value.Relations is null || value.Families is null || value.Relations.Count == 0 || value.Families.Count == 0)
             throw new InvalidDataException("Unsupported or empty column relations snapshot.");
         var families = value.Families.Select(f => f.Id).ToHashSet(StringComparer.Ordinal);
-        if (families.Count != value.Families.Count || value.Families.Any(f => string.IsNullOrWhiteSpace(f.Id) || string.IsNullOrWhiteSpace(f.Label)) ||
+        if (families.Count != value.Families.Count || value.Families.Any(f => string.IsNullOrWhiteSpace(f.Id) || string.IsNullOrWhiteSpace(f.Label) || string.IsNullOrWhiteSpace(f.Short)) ||
             value.Relations.Select(r => r.Id).Distinct(StringComparer.Ordinal).Count() != value.Relations.Count)
             throw new InvalidDataException("Duplicate or invalid column relation identifiers.");
         foreach (var relation in value.Relations)
@@ -117,6 +117,9 @@ public sealed class ColumnRelationCatalog
             if (string.IsNullOrWhiteSpace(relation.Id) || string.IsNullOrWhiteSpace(relation.Title) || string.IsNullOrWhiteSpace(relation.Description) ||
                 string.IsNullOrWhiteSpace(relation.Guidance) || !families.Contains(relation.Family) || relation.Tags is null || relation.Tags.Any(string.IsNullOrWhiteSpace))
                 throw new InvalidDataException("Invalid column relation metadata.");
+            if (relation.OtherNotes is not null && relation.OtherNotes.Any(note =>
+                note is null || string.IsNullOrWhiteSpace(note.Title) || string.IsNullOrWhiteSpace(note.Text)))
+                throw new InvalidDataException("Invalid column relation note.");
             foreach (var endpoint in new[] { relation.From, relation.To })
                 if (endpoint is null || string.IsNullOrWhiteSpace(endpoint.Table) || string.IsNullOrWhiteSpace(endpoint.Column) ||
                     endpoint.Path is not null && string.IsNullOrWhiteSpace(endpoint.Path) ||

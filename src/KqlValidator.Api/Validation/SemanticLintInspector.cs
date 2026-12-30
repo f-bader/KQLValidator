@@ -149,11 +149,18 @@ internal sealed class SemanticLintInspector
         if (hasAny && staticList)
         {
             var distinct = values.Distinct(StringComparer.Ordinal).Count();
-            if (distinct > 10_000)
+            var suppressedByIndexRule = false;
+            if (distinct > 10_000 && policy.IsEnabled("KQLP014", rules.Get("KQLP014").DefaultSeverity))
+            {
                 Add("KQLP014", $"This has_any input has {distinct:N0} distinct static values; only up to 10,000 are considered. Restructure the search without changing term semantics.", syntax);
-            else if (values.Count > 128)
+                suppressedByIndexRule = true;
+            }
+            else if (values.Count > 128 && policy.IsEnabled("KQLP013", rules.Get("KQLP013").DefaultSeverity))
+            {
                 Add("KQLP013", $"This has_any input has {values.Count} search terms; more than 128 disables text-index optimization. Narrow the input or review the search structure.", syntax);
-            else if (values.Any(v => v.Length is > 0 and < 3 && v.All(char.IsLetterOrDigit)))
+                suppressedByIndexRule = true;
+            }
+            if (!suppressedByIndexRule && values.Any(v => v.Length is > 0 and < 3 && v.All(char.IsLetterOrDigit)))
                 Add("KQLH006", "This has_any list includes terms shorter than three characters, which are not term-indexed; narrow the input first.", syntax);
         }
         if (syntax is InExpression membership)
