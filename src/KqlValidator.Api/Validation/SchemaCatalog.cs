@@ -160,8 +160,12 @@ public sealed class SchemaCatalog
         if (overlay is null) return schema;
 
         var tables = new Dictionary<string, SchemaTable>(schema.Tables, StringComparer.OrdinalIgnoreCase);
+        var functions = new Dictionary<string, SchemaFunction>(schema.Functions, StringComparer.OrdinalIgnoreCase);
         foreach (var table in overlay.Tables)
         {
+            if (functions.ContainsKey(table.Name))
+                throw new InvalidDataException($"Overlay table '{table.Name}' collides with a function of the same name in '{schema.Name}'.");
+
             if (!tables.TryGetValue(table.Name, out var existing))
             {
                 tables[table.Name] = table;
@@ -174,9 +178,12 @@ public sealed class SchemaCatalog
             tables[table.Name] = new SchemaTable(existing.Name, columns.Values.ToArray());
         }
 
-        var functions = new Dictionary<string, SchemaFunction>(schema.Functions, StringComparer.OrdinalIgnoreCase);
         foreach (var function in overlay.Functions)
+        {
+            if (tables.ContainsKey(function.Name))
+                throw new InvalidDataException($"Overlay function '{function.Name}' collides with a table of the same name in '{schema.Name}'.");
             functions[function.Name] = function;
+        }
         return CreateSchema(schema.Name, tables, functions);
     }
 
