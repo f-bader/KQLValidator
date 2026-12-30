@@ -22,15 +22,15 @@
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-aadsignineventsbeta-table",
-      "sha256": "66a56e27dc746505f22a7f785dfc1a45d9123768d5503f129ed271b0e2fcf7b6"
+      "sha256": "be0b9ff0d502a3122be562a19aa45888de162f910088eb9b952dee63828beabd"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-aadspnsignineventsbeta-table",
-      "sha256": "12e9bc88785a3d41e0936d854e89d2829cf0b078e686f1eee7085dac39eae02b"
+      "sha256": "38c91c34f386745c07a80b967c0621c964dffbb1f90faedcd86259ac029a42fe"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-agentsinfo-table",
-      "sha256": "778c964900f490ec08d537c816e350b44daa5ff5912ad6cbc81d3c7ed406f370"
+      "sha256": "3bebc817d6619dd0d2c916ddd4b69890d0154e1dfc23ad2464ca5acb8c6fb446"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-aiagentsinfo-table",
@@ -38,103 +38,103 @@
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-alertevidence-table",
-      "sha256": "ebaef1d339576145949f24ea39412a0b4b4ee9ae66f36449ad35072561373ee8"
+      "sha256": "6964a5ea2cd470413d81bd6dd58aed84e8104723ec0257f77dc4820ba8abf653"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-alertinfo-table",
-      "sha256": "a7d69f0b2d687bdcd7a49b64bb09a985aef08061e9a6333a5ed6470e3611dba7"
+      "sha256": "be1f8c64ba3bf1d334afecc4e81f9cba814e82233f6d6fcb99bbc66ff8d6f0b4"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-behaviorentities-table",
-      "sha256": "288698b88b63285e14be553412e5957ad1290ddb2584a924cc931b5c188e29dd"
+      "sha256": "21b1ff1623bcbbc85b00d13c74309407d0b7756f96b5ea0d388370354b3b6afe"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-behaviorinfo-table",
-      "sha256": "ee21f945a243d7643f24d23bc7ae676a54df15892b8c33dba31f7e07d1493ff4"
+      "sha256": "931e84268a64b901e376768ba6d0ab9099f2f5aa4139b1c03d242a734269e09e"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-callactivityevents-table",
-      "sha256": "298ba22fc9793e8bce8429226eb7a76c387c922b5e4aaa53d8a3ab1c50fbf82d"
+      "sha256": "1345dc94a523dd19afcad76c9db775eb06371f6dc5ac6e040bd1a38bf54ffecd"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-campaigninfo-table",
-      "sha256": "560562d149228f0bd0efe587df1fb9eb1983af20f99ce68a74891d383089c218"
+      "sha256": "cc68be88fe2b2b093c471916ed4680b6a634a376eedd52de6b403fd3a161e890"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-cloudappevents-table",
-      "sha256": "b699e8b6d633319eb6904e9382cded6cfe3a4d46b771a58c61952c435fbb9fa8"
+      "sha256": "dbf530e95d1e7c26cfa637b2b59b2238607394452d1a1a3245e25d1befc6c621"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-cloudauditevents-table",
-      "sha256": "2d156b4d35ba7ca61b2c380b33f44fc8da377533a609e443c5499587a2010778"
+      "sha256": "03b129de8379317306fc0c0f7bde20bd0e2d9a5ccfa543ff4cb4e8d06f6da9a4"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-clouddnsevents-table",
-      "sha256": "9c2e6bb8cc63e79b0b22429c66f0c6d36ebe619f2a5066ee6186d48ef7f14198"
+      "sha256": "a621b249428c9f15b7e3cc9809f4769909cb7814760624bdfdfa48982b9659e7"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-cloudpolicyenforcementevents-table",
-      "sha256": "42a2b8180747ff49cebcd7c7c88e31062c9c6220029e792e434468f2b4ba6697"
+      "sha256": "4aa9e53670e0d399ebc2556ae278381c7025287829210cd7d412768e3216f60c"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-cloudprocessevents-table",
-      "sha256": "708d871540df5be6d56310a35599a6dc312e78caaa85acf47187896d853cfbc5"
+      "sha256": "4de791914c1fa9eedc9d87ee112ce3f09378fe157c1f65d7091626b28d8265f2"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-cloudstorageaggregatedevents-table",
-      "sha256": "96dbccedd05b6c1c2b83c184a81eaa3b6bd4fef4b66458f3745e0cfe59a564cb"
+      "sha256": "45ffed510a4c450479c828c7930db7932bc6cf447a0e979788448ea00eb7ab51"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-datasecuritybehaviors-table",
-      "sha256": "475960dd1339bc06b9181db2dcc34ed9beabe8ea6fe7ad973e9015cfafcaf1bf"
+      "sha256": "7f7b87087656e77e02c3b09d59842628f044bacbf1dab7c75b4e1f472059fef7"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-datasecurityevents-table",
-      "sha256": "e677cd79ecd072be1418b32afb8ba929799f4e6636f3c9bf7f58425e5f3becd8"
+      "sha256": "b1dece3ee349d86ac0861a848add967e39e2dc1365dc99ca24846b1755c64764"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicebaselinecomplianceassessment-table",
-      "sha256": "b0400d312abb980b6d5ec38912d46f94472394344981bc91bc504e5f5d10820c"
+      "sha256": "4187cf2d090ba8389083a6c1ab04b1dfb9525f4b514c6d9fed6ec3ab41bc5b03"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicebaselinecomplianceassessmentkb-table",
-      "sha256": "c2fad430ab6eddfa93f8bcd8ce597c2409fb47f80ea7d3296728955aac63fcdc"
+      "sha256": "3e271e7dc1d55df6dfbadbd4690f4f6e762eb751a3e6792efffb01039c7cf27e"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicebaselinecomplianceprofiles-table",
-      "sha256": "3ca06b73932f71f0da9c1be38a8ea6547e16bce5016f79ef1a60efa55fa8d8a0"
+      "sha256": "8fab5883f41eb94e1602bc52e5ced9bbc7bebd0ed1ced07b686dfbeae12675ee"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceevents-table",
-      "sha256": "d0cde4006bf72a69f81f0cebbb3e319d00d60b274c9dd8965d82d79f74543a89"
+      "sha256": "c21a73ffb9513470b19a70f701a689a70d26736b65a4a0131b5bb97b021dcdbb"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicefilecertificateinfo-table",
-      "sha256": "a81d2f42a9592105d17929094d60dd9d004d05a53e74f24f536fd2232ab423dd"
+      "sha256": "6a9e5f67bb7b7c3928dc981f402b7ae4262d14318e24b78f0c4aa6e5933e88dd"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicefileevents-table",
-      "sha256": "e7ef81557aa691705ea05092cdd4feba52345975be0887658810a015d1457437"
+      "sha256": "2d0e6a7539f3f890dbfb43eb2d70a0ab8f52cc7858e46c954d3309929727bd4d"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceimageloadevents-table",
-      "sha256": "383f993424c72598268b04064e7b600278d5a7c4ce691168d19519a11d6d7e49"
+      "sha256": "3bac3f45cf5f8bd5cc90f096f02f2a33a27b0d96b999ba72faeedff4f48d20dc"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceinfo-table",
-      "sha256": "3fabf941ba01fe2ae253856e220526089a1c7e6947d02035e88a35728c7c8614"
+      "sha256": "71582d18047a45428c443d6d6f25733e266fa99394fe3b74ee5ce67350c1250a"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicelogonevents-table",
-      "sha256": "04882c3f2deda31b027ee0d6a5179677ddb20831ffc6a225b5415d87b0da1079"
+      "sha256": "991bb886079c24d7ab95be731e786bc31298d3768f6509b9c2cd34594ef0efed"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicenetworkevents-table",
-      "sha256": "7b529fdf0b45cdcca1bc73b2a8d8ad0b9c88452ab2954c123ef25501751585a7"
+      "sha256": "db68fc81b61e56d5afdbeae945ec80fbbb66ad589ebc7545ad1a86bedccd2110"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicenetworkinfo-table",
-      "sha256": "24d35daa38ad4901d2744f4f1176d1d7ba4eb7087a7b7dc9c32f388bdc0fcfe6"
+      "sha256": "363149f624b462ef17992384f0467d836fbff0149d0a6a28c2a665233d24d690"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table",
@@ -142,143 +142,151 @@
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceregistryevents-table",
-      "sha256": "f6bdefccde451677d4696dd3b537baf03ee19655e84caa0e1fe8a09389579273"
+      "sha256": "e2b1009e955897fec7a90d685a30fb082743b6c451bf7bd61abaed4be2a080fe"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmbrowserextensions-table",
-      "sha256": "e666715c9d6ccd9bfb1a7176a194da409945ec32687895f92bc828c39146af52"
+      "sha256": "03756301ea56ffe5490fb05540292ae765c5be5318e0c7e27695fb6a94a26769"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmbrowserextensionskb-table",
-      "sha256": "74bf9ab3694e6f3cc3ffb6614a3811d87538e1c3e451eee40e4206e81979bb89"
+      "sha256": "4cae44c280d7fc48f93bdefe963a71ea4c957744936845f2ab2de8ef25670bec"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmcertificateinfo-table",
-      "sha256": "4ce9641122ef78dc0fe166fbca06c4b6ae856bf99f71f2ab9399c7d0860b37c5"
+      "sha256": "641e5ffbfb8f26f7020ebef48c529400804a42c411d9c778a9bee429677539b2"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmhardwarefirmware-table",
-      "sha256": "61923553ccd3cbbc73fe67b3bc3768abef84e219bd4ed1f4bacb725a86c2d65f"
+      "sha256": "cb897038df2a227dfab9abe7475e46f254b2c6c18f36c150e21fa4b0e752a4d0"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvminfogathering-table",
-      "sha256": "72ac1d7e0f4c8d387c6f7163c3f68e6c92e4f4a69cc3ad30e7106cb0bfd722f8"
+      "sha256": "35ddba40e5846c4acdd5357a5f8fc70ac4670440efbe5a20a871c3bd3ef49c08"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvminfogatheringkb-table",
-      "sha256": "1f93b9697671e1a9b7f072f19b913bb8b3eaf74c20be588d0d816d4aa4dc3097"
+      "sha256": "f842e8cfec1c8796d8dd48e4e59fe0a363e29065c5711eaaa0f9a7ae95973344"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsecureconfigurationassessment-table",
-      "sha256": "b14fe6c4bddb63aa75e5be719c79e85f08f7d93bec24d65eee00f1e8e1bfc7c1"
+      "sha256": "8421719d5b4cabb1c35eaf013c0e40f2a1a95fef7a6b556ee3ec11f42da02693"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsecureconfigurationassessmentkb-table",
-      "sha256": "88d60083b6f9455c4287f873011305e50253f2bb51f8099eedf6e6e15e9fe10f"
+      "sha256": "b5c70772acc48dcb212c698a732e22b3ef19e13e56e48336a008cfced6b8aa0b"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsoftwareevidencebeta-table",
-      "sha256": "f4e6c1b7827cb6d289ca6c1c21d5f75ae38335af8b606ba2fc01012f9591f231"
+      "sha256": "406e5c012f9f135ec3946f9739c466debf1c844f6eace8f6a6994823bcd7a18b"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsoftwareinventory-table",
-      "sha256": "27809f85f00da72247f4c8f680c5c365016b59a8b1af08a759c40f95e6baf055"
+      "sha256": "93410abb0a7cd4838be5e4dba7221fee89344e8914a49be507b4a4b9231e63c3"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsoftwarevulnerabilities-table",
-      "sha256": "f529629bf8d9946eeb61371b2eb266f085bea5ab67e20a407abfdeb6f707f737"
+      "sha256": "8fd474584f2bdb7dec0d9831a80cc4f31e6d98deeea73e5b5a493598182a5652"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsoftwarevulnerabilitieskb-table",
-      "sha256": "b4d78b1f348e581967ab30b7c1b44e2eca6342cfc7372a25dd353b7d665f807e"
+      "sha256": "06e751ce84967fc126a8a48c24b7be4d6723366ff177eca756918c6ce6ff0ecb"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-disruptionandresponseevents-table",
-      "sha256": "7564405ba54b3315754d9d74e62cef31b84b937e4ac54b0727f1a64fa042a799"
+      "sha256": "84da05d6e99d0f5e5750ebc6db198a3a3413df9bfc62519c6fbb078def30152d"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-emailattachmentinfo-table",
-      "sha256": "5c2c37c53042ded4231834c26114dc722ba0fa3db58ced1e56b63a5996784261"
+      "sha256": "37f7dc733b22c6f441acd49a9c5d14e56f9eb3fb46a935d4611ba8d733bf6e59"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-emailevents-table",
-      "sha256": "076d392d553806650eb926aa19624ef4456fd52da21a2143cc81af3f4aae1e19"
+      "sha256": "1e06cd62d81cc04cc070a2b7c648dfa56d5236bedaad91c0ba6efe084c4829b2"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-emailpostdeliveryevents-table",
-      "sha256": "c50e1509fca93eb25ae8581d9f7322b723bc0c010638984c56322cba7b5db2d6"
+      "sha256": "b63fe0388975e369be560998a1b784bb1ebb62f4b3029d85fcfc4d453b8a5c99"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-emailurlinfo-table",
-      "sha256": "8a1dbd2942f9a8ef82bc6f1821814fe11159ed4a4b3d48a6f8f2c1d5b1833ec3"
+      "sha256": "5bb3b45f50e504c7361aa5cdb12be4a5d7c77d9b3199f3409282404110db6d4c"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-entraidsigninevents-table",
-      "sha256": "3fa9afb657c92eefbd0ff42f1e5fa0a8d19eb27870a2aafbd99359a72218edce"
+      "sha256": "46e5d1350719001b7f12b3b264a2662bb97fa4814edd476e6827054491e51cd9"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-entraidspnsigninevents-table",
-      "sha256": "bb926a8842859339f57f6517b0a4dbe6b0d3745a0db6182d5819b5832e4423c5"
+      "sha256": "e4364971496134a3975c84acd2572cfddd799c0a20da31e8cdd05233a0647214"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-exposuregraphedges-table",
-      "sha256": "7b0a5b3dd6c8d010633ab85426193e948ae70fc7c7f27ed37b6247c4c46f8066"
+      "sha256": "65b5e44bda73ec73940e454d0fa5cb03b36024b0102886a6ba35416984258b38"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-exposuregraphnodes-table",
-      "sha256": "734a6cd7160ad9170ef1564b50d63f76cf257a8d9504c159a25433c8742ee735"
+      "sha256": "e765f7ea01de7669821541321c9ce6be9be266246e5aa2cb88d3f40c484259f6"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-filemaliciouscontentinfo-table",
-      "sha256": "cb30127d1897e8354b34d02a9d42fb7389edc7bb660a73770a2b6069ccb601b0"
+      "sha256": "f89c479e0c866be4d9f64c325110a9452a000c8163018e23d4ab5f3ab02a5454"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-graphapiauditevents-table",
-      "sha256": "e212b33c52da0348cbfd75f7076b4079f75e2c48117f4a1b9b88e2c80d1a9614"
+      "sha256": "aac53cc88240c2b2a4849e664d75d86857a4f01306072e2f9b3d35c17cac2597"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-identityaccountinfo-table",
-      "sha256": "1dae8511782f269983bc4ea3d5bc812cd843a20a10427094578c586f830b9fd6"
+      "sha256": "780dfef35d6bf9550a9e77f085fc2b9caafdcc428a7ee3698371a4c553ec30c5"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-identitydirectoryevents-table",
-      "sha256": "5c12f84f85d79cc9fc0361290251b1a5ee4bc10f1d0d3bc4e30d3a992359024e"
+      "sha256": "b0b4ef4a0876fbb2fba032ae1e415f9a923c2e3cd494e1dffbd4c23439313279"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-identityevents-table",
-      "sha256": "e1ec7bfdf661849dc5f4bcc7b9f32945987411a1b6986be3ce8e09cf94c7e053"
+      "sha256": "32644d2455a3d2ef51b2fdd57044b91a03ccd6b89b03d02d30379aed3493bbb3"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-identityinfo-table",
-      "sha256": "e3900231aaf2b2f226147bbe71048e9d2913971ca982fa71052a501b0821b45f"
+      "sha256": "fa4c993b5875bb633acad4ad19cdf0c08523ee84d6f1953a19a2428e93a225f1"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-identitylogonevents-table",
-      "sha256": "66d00900e3f17b02f1dae0cb68333005c6a782df2dacb300f1113ddbe8813a93"
+      "sha256": "082c79e9bca8721c0dba5c980043f13e64b514662fa8e3fd11f6526b19cece4c"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-identityqueryevents-table",
-      "sha256": "a381fbb1ec128f7886ffded7788678b372e1aa0af6007d58a07185ffb66866e9"
+      "sha256": "f6b0a5e48ef4e16a675a653292a2f34e700980069b57ded2856205fbbbc0f63d"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-messageevents-table",
-      "sha256": "96732c88b3ea97b37260cdcd6ea6ac835139d03680f8d433c4ea6eea64b9406c"
+      "sha256": "3c4766d3af88329aac3180aa2d61f4cb2e74975d05042d02f6696396676970c8"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-messagepostdeliveryevents-table",
-      "sha256": "fb38e71e07c7fd00c309424ac7b80de39b4e5ff222d5d18a1ff3076d967e23af"
+      "sha256": "5e9676e6d4c823d6e307fbc5ea8c1c65271f85fc6ed4d487f6a4f2240f596a54"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-messageurlinfo-table",
-      "sha256": "d1c14607da8c809786ff5de1af7c5cbfed67e02337db58c1bb29a15785aca5aa"
+      "sha256": "56f8d2d42fc54816be0b4cdf9905a41b31ce56e75ea98dc78b9f51f1256d0adb"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-oauthappinfo-table",
-      "sha256": "1ff183952f68ca7a633212082637db4d71748647b3067160b77f9dbc95c457cc"
+      "sha256": "46399a507235c78bf30be1f1ce3d04e5f83a33f84946388f331288c7758acb4b"
     },
     {
       "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-urlclickevents-table",
-      "sha256": "1975f592705fa11b5e827e895c13802368515c0f09db1b7e4ca29422f41aec04"
+      "sha256": "32dd9aaeb5121db5cf5d90cad147f82de7dea574af40bcf6c618e74d293ed640"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-cloudkeyvaultevents-table",
+      "sha256": "c04cc6c121e439ba872a25e4faca5df18c58898bfb38ea1dabe45215c6df860d"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-sochealth-table",
+      "sha256": "7644a196eea1a8c238d5eb36fe66fe5f218e57f6f800d485cea77f1fe0c65d25"
     }
   ]
 }
