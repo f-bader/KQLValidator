@@ -215,7 +215,8 @@ public sealed partial class AzureMonitorTransformationValidationService(
                     $"Output column '{output.Name}' is absent from the destination schema and will be discarded after ingestion.", end);
                 continue;
             }
-            if (GlobalStateFactory.ResolveType(output.Type) != GlobalStateFactory.ResolveType(expected.Type))
+            var actualType = ScalarTypes.GetSymbol(output.Type.ToLowerInvariant());
+            if (actualType is null || actualType != GlobalStateFactory.ResolveType(expected.Type))
                 yield return Create(request.Query, "KQLT007",
                     $"Output column '{output.Name}' has type '{output.Type}', but the destination requires '{expected.Type}'.", end);
         }

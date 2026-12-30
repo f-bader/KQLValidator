@@ -124,6 +124,18 @@ public sealed class TransformationValidationTests
         Assert.Contains(result.Diagnostics, x => x.RuleId == "KQLV001");
     }
 
+    [Fact]
+    public void Unknown_inferred_output_column_type_does_not_throw()
+    {
+        var result = Validate(
+            "source | extend TimeGenerated = now(), Value = toscalar(source | project-away Message) | project TimeGenerated, Value",
+            [new("Message", "string")],
+            [new("TimeGenerated", "datetime"), new("Value", "string")]);
+
+        Assert.False(result.Valid);
+        Assert.Contains(result.OutputColumns, x => x.Name == "Value" && x.Type == "unknown");
+    }
+
     private static TransformationValidationResponse Validate(
         string query,
         IReadOnlyList<ColumnDeclaration> source,
