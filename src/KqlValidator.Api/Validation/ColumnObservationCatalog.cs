@@ -35,12 +35,14 @@ public sealed class ColumnObservationCatalog
 
     public ColumnObservationResponse Get(EnvironmentSchema schema, string? table = null, string? column = null, string? path = null) =>
         new(1, SourceUrl, hash, entries.Where(e =>
-            (table is null || e.Table.Equals(table, StringComparison.OrdinalIgnoreCase)) &&
-            (column is null || e.Column.Equals(column, StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrWhiteSpace(table) || e.Table.Equals(table, StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrWhiteSpace(column) || e.Column.Equals(column, StringComparison.OrdinalIgnoreCase)) &&
             (path is null || (e.Path ?? "") == path) &&
             schema.Tables.TryGetValue(e.Table, out var known) && known.Columns.Any(c => c.Name.Equals(e.Column, StringComparison.OrdinalIgnoreCase)))
             .ToArray());
 
     public bool WindowsCaseReview(string table, string column) => entries.Any(e =>
-        e.Table == table && e.Column == column && string.IsNullOrEmpty(e.Path) && e.DiagnosticEligibility == "windows-path-case-review");
+        e.Table.Equals(table, StringComparison.OrdinalIgnoreCase) &&
+        e.Column.Equals(column, StringComparison.OrdinalIgnoreCase) &&
+        string.IsNullOrEmpty(e.Path) && e.DiagnosticEligibility == "windows-path-case-review");
 }

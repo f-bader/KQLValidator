@@ -83,8 +83,8 @@ public sealed class StructuredColumnCatalog
     public StructuredListResponse List(EnvironmentSchema schema, string? table, string? column, int limit, string? cursor)
     {
         var items = variants.Where(x => Available(schema, x.Table, x.Column) is not null)
-            .Where(x => (table is null || x.Table.Equals(table, StringComparison.OrdinalIgnoreCase)) &&
-                (column is null || x.Column.Equals(column, StringComparison.OrdinalIgnoreCase)))
+            .Where(x => (string.IsNullOrWhiteSpace(table) || x.Table.Equals(table, StringComparison.OrdinalIgnoreCase)) &&
+                (string.IsNullOrWhiteSpace(column) || x.Column.Equals(column, StringComparison.OrdinalIgnoreCase)))
             .GroupBy(x => (x.Table, x.Column)).Select(g => new StructuredColumnSummary(g.Key.Table, g.Key.Column,
                 Available(schema, g.Key.Table, g.Key.Column)!, g.Count(),
                 g.Sum(x => x.Variant.Shapes.Count(e => e.Origin == "observed")),

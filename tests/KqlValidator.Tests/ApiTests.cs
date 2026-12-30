@@ -212,6 +212,31 @@ public sealed class ApiTests : IClassFixture<WebApplicationFactory<Program>>
         Assert.Throws<RequestValidationException>(() => schemas.Search((KqlEnvironment)99, null, null, 10, null));
         Assert.Throws<RequestValidationException>(() => schemas.GetTable(KqlEnvironment.Xdr, null!));
         Assert.Throws<RequestValidationException>(() => schemas.GetFunction(KqlEnvironment.Xdr, null!));
+        Assert.NotEmpty(schemas.Search(KqlEnvironment.Xdr, "BehaviorInfo", "Table", 10, null).Items);
+        Assert.NotEmpty(schemas.Search(KqlEnvironment.Xdr, "BehaviorInfo", "", 10, null).Items);
+        Assert.Throws<RequestValidationException>(() => schemas.Search(KqlEnvironment.Xdr, "BehaviorInfo", "bogus", 10, null));
+        Assert.NotEmpty(schemas.ListStructures(KqlEnvironment.Unified, "", "", 10, null).Items);
+    }
+
+    [Fact]
+    public void Schema_catalog_preserves_decimal_scalar_type()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"kql-validator-decimal-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "xdr.json"), """
+                {"tables":[{"name":"Metrics","columns":[{"name":"Amount","type":"decimal"},{"name":"Ratio","type":"double"}]}]}
+                """);
+            var columns = new SchemaCatalog(directory).Get(KqlEnvironment.Xdr).Tables["Metrics"].Columns
+                .ToDictionary(c => c.Name, c => c.Type);
+            Assert.Equal("decimal", columns["Amount"]);
+            Assert.Equal("real", columns["Ratio"]);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     [Fact]

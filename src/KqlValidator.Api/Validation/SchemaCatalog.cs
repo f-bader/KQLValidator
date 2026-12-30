@@ -379,14 +379,18 @@ public sealed class SchemaCatalog
     private static string? GetString(JsonElement element, string camelCase, string pascalCase) =>
         TryProperty(element, camelCase, pascalCase)?.GetString();
 
-    private static string NormalizeType(string type) => type.ToLowerInvariant() switch
+    private static string NormalizeType(string type)
     {
-        "int16" or "int32" or "integer" => "int",
-        "int64" or "bigint" => "long",
-        "boolean" => "bool",
-        "object" or "array" => "dynamic",
-        "float" or "double" or "decimal" => "real",
-        "date" or "datetime" => "datetime",
-        _ => ScalarTypes.GetSymbol(type.ToLowerInvariant()) is null ? "string" : type.ToLowerInvariant(),
-    };
+        var lower = type.ToLowerInvariant();
+        return lower switch
+        {
+            "int16" or "int32" or "integer" => "int",
+            "int64" or "bigint" => "long",
+            "boolean" => "bool",
+            "object" or "array" => "dynamic",
+            "float" or "double" => "real",
+            "date" or "datetime" => "datetime",
+            _ => ScalarTypes.GetSymbol(lower) is null ? "string" : lower,
+        };
+    }
 }

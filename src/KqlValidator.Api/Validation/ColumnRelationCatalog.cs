@@ -67,7 +67,7 @@ public sealed class ColumnRelationCatalog
 
     public static bool Same(ColumnRelationEndpoint left, ColumnRelationEndpoint right) => Key(left) == Key(right);
     private static string Key(ColumnRelationEndpoint endpoint) =>
-        $"{endpoint.Table}\0{endpoint.Column}\0{endpoint.Path ?? ""}";
+        $"{endpoint.Table.ToLowerInvariant()}\0{endpoint.Column.ToLowerInvariant()}\0{endpoint.Path ?? ""}";
 
     private static bool Matches(ColumnRelationEndpoint endpoint, string table, string? column) =>
         endpoint.Table.Equals(table, StringComparison.OrdinalIgnoreCase) &&

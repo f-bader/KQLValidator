@@ -168,4 +168,15 @@ public sealed class ColumnRelationApiTests(WebApplicationFactory<Program> factor
         using var invalid = await client.GetAsync("/api/v1/environments/unknown/tables/DeviceInfo/relations", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
     }
+
+    [Fact]
+    public void Relation_keys_ignore_table_and_column_case_but_preserve_path_case()
+    {
+        Assert.True(ColumnRelationCatalog.Same(
+            new ColumnRelationEndpoint("DeviceInfo", "DeviceId", "NestedPath"),
+            new ColumnRelationEndpoint("deviceinfo", "deviceid", "NestedPath")));
+        Assert.False(ColumnRelationCatalog.Same(
+            new ColumnRelationEndpoint("DeviceInfo", "DeviceId", "NestedPath"),
+            new ColumnRelationEndpoint("DeviceInfo", "DeviceId", "nestedpath")));
+    }
 }
