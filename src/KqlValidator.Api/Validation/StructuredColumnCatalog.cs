@@ -12,10 +12,13 @@ public sealed record StructuredVariant(Dictionary<string, string> Discriminators
 public sealed record StructuredColumnSummary(string Table, string Column, string KqlType, int VariantCount,
     int ObservedShapeCount, int IllustrativeShapeCount, IReadOnlyList<string> DiscriminatorKeys);
 public sealed record StructuredListResponse(int Version, string Source, string Sha256, StructuredCoverage Coverage,
-    string Caveat, int TotalCount, IReadOnlyList<StructuredColumnSummary> Items, string? NextCursor);
+    string Caveat, int TotalCount, IReadOnlyList<StructuredColumnSummary> Items,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? NextCursor);
 public sealed record StructuredDetailResponse(int Version, string Source, string Sha256, StructuredCoverage Coverage,
-    string Caveat, string Status, string? KqlType, string Guidance, int TotalCount,
-    IReadOnlyList<StructuredVariant> Items, string? NextCursor);
+    string Caveat, string Status,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? KqlType, string Guidance, int TotalCount,
+    IReadOnlyList<StructuredVariant> Items,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? NextCursor);
 
 public sealed class StructuredColumnCatalog
 {

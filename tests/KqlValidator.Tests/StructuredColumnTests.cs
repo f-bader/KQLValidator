@@ -194,6 +194,36 @@ public sealed class StructuredColumnTests(WebApplicationFactory<Program> factory
     }
 
     [Fact]
+    public async Task Structured_mcp_responses_preserve_required_null_fields()
+    {
+        using var client = factory.CreateClient();
+        var list = await CallMcpStructured(client, "list_kql_structured_columns", new { environment = "xdr", table = "MissingTable" });
+        Assert.True(list.TryGetProperty("nextCursor", out var listCursor));
+        Assert.Equal(JsonValueKind.Null, listCursor.ValueKind);
+
+        var detail = await CallMcpStructured(client, "get_kql_structured_column", new { environment = "xdr", table = "MissingTable", column = "MissingColumn" });
+        Assert.True(detail.TryGetProperty("kqlType", out var kqlType));
+        Assert.Equal(JsonValueKind.Null, kqlType.ValueKind);
+        Assert.True(detail.TryGetProperty("nextCursor", out var detailCursor));
+        Assert.Equal(JsonValueKind.Null, detailCursor.ValueKind);
+
+        static async Task<JsonElement> CallMcpStructured(HttpClient httpClient, string name, object arguments)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/mcp")
+            {
+                Content = JsonContent.Create(new { jsonrpc = "2.0", id = 1, method = "tools/call", @params = new { name, arguments } })
+            };
+            request.Headers.Accept.ParseAdd("application/json, text/event-stream");
+            using var response = await httpClient.SendAsync(request, TestContext.Current.CancellationToken);
+            var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            if (response.Content.Headers.ContentType?.MediaType == "text/event-stream")
+                body = string.Join('\n', body.Split('\n').Where(l => l.StartsWith("data: ", StringComparison.Ordinal)).Select(l => l[6..]));
+            using var document = JsonDocument.Parse(body);
+            return document.RootElement.GetProperty("result").GetProperty("structuredContent").Clone();
+        }
+    }
+
+    [Fact]
     public async Task Unobserved_nested_fields_and_actions_do_not_invalidate_kql()
     {
         using var client = factory.CreateClient();
