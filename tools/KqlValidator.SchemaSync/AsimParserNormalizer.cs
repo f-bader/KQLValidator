@@ -74,11 +74,13 @@ public static partial class AsimParserNormalizer
     private static string NormalizeType(string type) => type.Trim().ToLowerInvariant() switch
     {
         "bool" or "boolean" => "bool",
-        "int" or "int32" or "integer" => "int",
-        "long" or "int64" => "long",
-        "datetime" => "datetime",
-        "dynamic" => "dynamic",
-        "real" => "real",
+        "int" or "int16" or "int32" or "integer" => "int",
+        "long" or "int64" or "bigint" => "long",
+        "date" or "datetime" => "datetime",
+        "dynamic" or "object" or "array" => "dynamic",
+        "real" or "float" or "double" or "decimal" => "real",
+        "guid" => "guid",
+        "timespan" => "timespan",
         _ => "string",
     };
 
@@ -88,7 +90,7 @@ public static partial class AsimParserNormalizer
     [GeneratedRegex("^Normalization:\\s*\\r?\\n\\s+Schema:\\s*(?<schema>\\S+)", RegexOptions.Multiline)]
     private static partial Regex Schema();
 
-    [GeneratedRegex("^ParserParams:\\s*\\r?\\n(?<parameters>.*?)(?=^ParserQuery:)", RegexOptions.Multiline | RegexOptions.Singleline)]
+    [GeneratedRegex("^ParserParams:\\s*\\r?\\n(?<parameters>.*?)(?=^[A-Za-z_][\\w-]*:|\\z)", RegexOptions.Multiline | RegexOptions.Singleline)]
     private static partial Regex ParserParameters();
 
     [GeneratedRegex("^\\s+- Name:\\s*(?<name>\\S+)\\s*\\r?\\n\\s+Type:\\s*(?<type>\\S+)", RegexOptions.Multiline)]

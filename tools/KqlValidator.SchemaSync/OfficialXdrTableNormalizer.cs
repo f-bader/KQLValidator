@@ -64,12 +64,24 @@ public static class OfficialXdrTableNormalizer
         if (!documentedName.Equals(source.TableName, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException($"Official XDR documentation H1 identifies '{documentedName}', not '{source.TableName}'.");
         var columns = new List<JsonNode>();
-        foreach (var rawLine in markdown.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        var inColumnTable = false;
+        foreach (var rawLine in markdown.Split(['\r', '\n'], StringSplitOptions.None))
         {
-            var cells = rawLine.Trim().Trim('|').Split('|').Select(cell => cell.Trim().Trim('`')).ToArray();
-            if (cells.Length < 2 ||
-                cells[0].Equals("Column name", StringComparison.OrdinalIgnoreCase) ||
-                cells[0].All(character => character is '-' or ':' or ' '))
+            var trimmed = rawLine.Trim();
+            if (!trimmed.StartsWith('|'))
+            {
+                if (inColumnTable && trimmed.Length > 0)
+                    inColumnTable = false;
+                continue;
+            }
+            var cells = trimmed.Trim('|').Split('|').Select(cell => cell.Trim().Trim('`')).ToArray();
+            if (cells.Length < 2) continue;
+            if (cells[0].Equals("Column name", StringComparison.OrdinalIgnoreCase))
+            {
+                inColumnTable = true;
+                continue;
+            }
+            if (!inColumnTable || cells[0].All(character => character is '-' or ':' or ' '))
                 continue;
             if (!IsIdentifier(cells[0]) || !IsSupportedType(cells[1])) continue;
             columns.Add(new JsonObject { ["name"] = cells[0], ["type"] = NormalizeType(cells[1]) });
@@ -91,7 +103,9 @@ public static class OfficialXdrTableNormalizer
         ? text
         : throw new InvalidDataException($"Official XDR table source is missing '{property}'.");
 
-    private static bool IsIdentifier(string value) => value.All(character => char.IsLetterOrDigit(character) || character == '_');
+    private static bool IsIdentifier(string value) =>
+        value.Length > 0 && (char.IsLetter(value[0]) || value[0] == '_') &&
+        value.All(character => char.IsLetterOrDigit(character) || character == '_');
 
     private static bool IsSupportedType(string value) => value.Trim().ToLowerInvariant() is
         "int" or "int16" or "int32" or "integer" or "long" or "int64" or "bigint" or "bool" or "boolean" or "object" or "array" or
