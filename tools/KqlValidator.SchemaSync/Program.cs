@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
@@ -11,10 +12,12 @@ const string actionTypesUrl = "https://xdrinternals.com/ActionTypeSchema-latest.
 const string logAnalyticsEndpoint = "https://api.loganalytics.azure.com/v1";
 const string logAnalyticsResource = "https://api.loganalytics.io";
 const string defenderXdrContentsUrl = "https://api.github.com/repos/MicrosoftDocs/defender-docs/contents/defender-xdr?ref=public";
+const int maxConcurrentFetches = 8;
+JsonSerializerOptions indentedJsonOptions = new() { WriteIndented = true };
 
 var arguments = ParseArguments(args);
 if (arguments.ContainsKey("sentinel-dir") && arguments.ContainsKey("sentinel-workspace-id"))
-    throw new ArgumentException("Use either --sentinel-dir or --sentinel-workspace-id, not both.");
+    throw new ArgumentException("Use either --sentinel-dir or --sentinel-workspace-id.");
 if (arguments.ContainsKey("sentinel-only") && !arguments.ContainsKey("sentinel-dir") && !arguments.ContainsKey("sentinel-workspace-id"))
     throw new ArgumentException("--sentinel-only requires --sentinel-dir or --sentinel-workspace-id.");
 var outputDirectory = arguments.GetValueOrDefault("out")
@@ -23,56 +26,73 @@ Directory.CreateDirectory(outputDirectory);
 
 using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
 http.DefaultRequestHeaders.UserAgent.ParseAdd("kql-validator-schema-sync/1.0");
+var pendingWrites = new List<(string Path, JsonObject Value)>();
 
 // A local input supports reviewing a source PR before its public feed is deployed.
-var observations = ColumnObservationNormalizer.Normalize(arguments.TryGetValue("observations-file", out var observationFile)
-    ? await File.ReadAllTextAsync(observationFile)
-    : await http.GetStringAsync(ColumnObservationNormalizer.SourceUrl));
+var observationsTask = arguments.TryGetValue("observations-file", out var observationFile)
+    ? File.ReadAllTextAsync(observationFile)
+    : GetStringWithRetryAsync(http, ColumnObservationNormalizer.SourceUrl);
+var observations = ColumnObservationNormalizer.Normalize(await observationsTask);
 EnforceDropGuard(Path.Combine(outputDirectory, "column-observations.json"), observations, "observations", 0.8);
-await WriteIfChanged(Path.Combine(outputDirectory, "column-observations.json"), observations);
+pendingWrites.Add((Path.Combine(outputDirectory, "column-observations.json"), observations));
+
+var manifestPath = Path.Combine(outputDirectory, "manifest.json");
 if (arguments.ContainsKey("observations-only"))
 {
-    var path = Path.Combine(outputDirectory, "manifest.json");
-    var manifest = File.Exists(path) ? JsonNode.Parse(await File.ReadAllTextAsync(path))!.AsObject() : new JsonObject();
-    var sources = manifest["sources"] as JsonArray ?? new JsonArray();
-    foreach (var source in sources.Where(n => n?["url"]?.GetValue<string>() == ColumnObservationNormalizer.SourceUrl).ToArray())
-        sources.Remove(source);
-    sources.Add(Source(ColumnObservationNormalizer.SourceUrl, observations));
-    if (sources.Parent is null) manifest["sources"] = sources;
-    await WriteIfChanged(path, manifest);
+    var manifest = await LoadManifestAsync(manifestPath);
+    UpsertManifestSource(manifest, ColumnObservationNormalizer.SourceUrl, observations);
+    pendingWrites.Add((manifestPath, manifest));
+    await FlushWritesAsync(pendingWrites, indentedJsonOptions);
     return;
 }
 
 JsonObject? xdr = null;
 JsonObject? actions = null;
-// Cross-platform enrichment refreshes even with --sentinel-only.
-var structures = StructuredColumnNormalizer.Normalize(await http.GetStringAsync(StructuredColumnNormalizer.SourceUrl));
-foreach (var property in new[] { "entries", "combinations", "knownActions" })
-    EnforceDropGuard(Path.Combine(outputDirectory, "structured-columns.json"), structures, property, 0.8);
-await WriteIfChanged(Path.Combine(outputDirectory, "structured-columns.json"), structures);
 JsonObject? relations = null;
 JsonObject? officialXdrTables = null;
 IReadOnlyList<OfficialXdrTableSource> officialXdrSources = [];
+
+// Cross-platform enrichment refreshes even with --sentinel-only.
+var structuresTask = GetStringWithRetryAsync(http, StructuredColumnNormalizer.SourceUrl);
+Task<string>? rawXdrTask = null;
+Task<string>? rawActionsTask = null;
+Task<string>? rawRelationsTask = null;
+Task<(JsonObject? Snapshot, IReadOnlyList<OfficialXdrTableSource> Sources, JsonObject? Catalog)>? officialXdrTask = null;
 if (!arguments.ContainsKey("sentinel-only"))
 {
-    var rawXdr = await http.GetStringAsync(xdrSchemaUrl);
-    var rawActions = await http.GetStringAsync(actionTypesUrl);
-    xdr = XdrSchemaNormalizer.Normalize(rawXdr);
-    actions = NormalizeActions(rawActions);
-    relations = ColumnRelationNormalizer.Normalize(await http.GetStringAsync(ColumnRelationNormalizer.SourceUrl));
-    EnforceDropGuard(Path.Combine(outputDirectory, "column-relations.json"), relations, "relations", 0.8);
-
-    EnforceDropGuard(Path.Combine(outputDirectory, "xdr.json"), xdr, "tables", 0.8);
-    await WriteIfChanged(Path.Combine(outputDirectory, "xdr.json"), xdr);
-    await WriteIfChanged(Path.Combine(outputDirectory, "action-types.json"), actions);
-    await WriteIfChanged(Path.Combine(outputDirectory, "column-relations.json"), relations);
-
-    (officialXdrTables, officialXdrSources, var officialXdrCatalog) = await RefreshOfficialXdrTables(
+    rawXdrTask = GetStringWithRetryAsync(http, xdrSchemaUrl);
+    rawActionsTask = GetStringWithRetryAsync(http, actionTypesUrl);
+    rawRelationsTask = GetStringWithRetryAsync(http, ColumnRelationNormalizer.SourceUrl);
+    officialXdrTask = RefreshOfficialXdrTables(
         outputDirectory, http, arguments.ContainsKey("prune-official-xdr-tables"));
+}
+
+var structures = StructuredColumnNormalizer.Normalize(await structuresTask);
+foreach (var property in new[] { "entries", "combinations", "knownActions" })
+    EnforceDropGuard(Path.Combine(outputDirectory, "structured-columns.json"), structures, property, 0.8);
+pendingWrites.Add((Path.Combine(outputDirectory, "structured-columns.json"), structures));
+
+if (!arguments.ContainsKey("sentinel-only"))
+{
+    xdr = XdrSchemaNormalizer.Normalize(await rawXdrTask!);
+    actions = NormalizeActions(await rawActionsTask!);
+    relations = ColumnRelationNormalizer.Normalize(await rawRelationsTask!);
+
+    EnforceDropGuard(Path.Combine(outputDirectory, "column-relations.json"), relations, "relations", 0.8);
+    EnforceDropGuard(Path.Combine(outputDirectory, "xdr.json"), xdr, "tables", 0.8);
+    EnforceDropGuard(Path.Combine(outputDirectory, "action-types.json"), actions, "tables", 0.8);
+    pendingWrites.Add((Path.Combine(outputDirectory, "xdr.json"), xdr));
+    pendingWrites.Add((Path.Combine(outputDirectory, "action-types.json"), actions));
+    pendingWrites.Add((Path.Combine(outputDirectory, "column-relations.json"), relations));
+
+    (officialXdrTables, officialXdrSources, var officialXdrCatalog) = await officialXdrTask!;
     if (officialXdrTables is not null)
-        await WriteIfChanged(Path.Combine(outputDirectory, "xdr-official-tables.json"), officialXdrTables);
+    {
+        EnforceDropGuard(Path.Combine(outputDirectory, "xdr-official-tables.json"), officialXdrTables, "tables", 0.8);
+        pendingWrites.Add((Path.Combine(outputDirectory, "xdr-official-tables.json"), officialXdrTables));
+    }
     if (officialXdrCatalog is not null)
-        await WriteIfChanged(Path.Combine(outputDirectory, "xdr-official-table-sources.json"), officialXdrCatalog);
+        pendingWrites.Add((Path.Combine(outputDirectory, "xdr-official-table-sources.json"), officialXdrCatalog));
 }
 
 JsonObject? sentinel = null;
@@ -86,7 +106,7 @@ else if (arguments.TryGetValue("sentinel-workspace-id", out var workspaceId))
 {
     if (!Guid.TryParse(workspaceId, out _)) throw new ArgumentException("--sentinel-workspace-id must be a workspace GUID.");
     var accessToken = await GetAzureCliAccessToken();
-    var request = new HttpRequestMessage(HttpMethod.Post, $"{logAnalyticsEndpoint}/workspaces/{workspaceId}/metadata")
+    using var request = new HttpRequestMessage(HttpMethod.Post, $"{logAnalyticsEndpoint}/workspaces/{workspaceId}/metadata")
     {
         Content = new StringContent("{}", Encoding.UTF8, "application/json"),
     };
@@ -106,64 +126,121 @@ else if (arguments.TryGetValue("sentinel-workspace-id", out var workspaceId))
 if (sentinel is not null)
 {
     EnforceDropGuard(Path.Combine(outputDirectory, "sentinel.json"), sentinel, "tables", 0.8);
-    await WriteIfChanged(Path.Combine(outputDirectory, "sentinel.json"), sentinel);
+    pendingWrites.Add((Path.Combine(outputDirectory, "sentinel.json"), sentinel));
 }
 
 if (arguments.TryGetValue("asim-dir", out var asimDirectory))
 {
     var asim = AsimParserNormalizer.Normalize(asimDirectory);
-    await WriteIfChanged(Path.Combine(outputDirectory, "sentinel-native-functions.json"), asim);
+    pendingWrites.Add((Path.Combine(outputDirectory, "sentinel-native-functions.json"), asim));
 }
 
+var finalManifest = await LoadManifestAsync(manifestPath);
+UpsertManifestSource(finalManifest, StructuredColumnNormalizer.SourceUrl, structures);
+UpsertManifestSource(finalManifest, ColumnObservationNormalizer.SourceUrl, observations);
 if (xdr is not null && actions is not null)
 {
-    var sources = new JsonArray(Source(xdrSchemaUrl, xdr), Source(actionTypesUrl, actions), Source(ColumnRelationNormalizer.SourceUrl, relations!), Source(StructuredColumnNormalizer.SourceUrl, structures), Source(ColumnObservationNormalizer.SourceUrl, observations));
+    UpsertManifestSource(finalManifest, xdrSchemaUrl, xdr);
+    UpsertManifestSource(finalManifest, actionTypesUrl, actions);
+    UpsertManifestSource(finalManifest, ColumnRelationNormalizer.SourceUrl, relations!);
     if (officialXdrTables is not null)
         foreach (var source in officialXdrSources)
             if (officialXdrTables["tables"]!.AsArray().FirstOrDefault(table => table!["name"]!.GetValue<string>().Equals(source.TableName, StringComparison.OrdinalIgnoreCase)) is JsonObject table)
-                sources.Add(Source(source.DocumentationUrl, table));
-    if (sentinel is not null && sentinelManifestSource is not null)
-        sources.Add(Source(sentinelManifestSource, sentinel));
-    var manifest = new JsonObject { ["sources"] = sources };
-    await WriteIfChanged(Path.Combine(outputDirectory, "manifest.json"), manifest);
+                UpsertManifestSource(finalManifest, source.DocumentationUrl, table);
 }
+if (sentinel is not null && sentinelManifestSource is not null)
+    UpsertManifestSource(finalManifest, sentinelManifestSource, sentinel);
 
-else
-{
-    var manifestPath = Path.Combine(outputDirectory, "manifest.json");
-    var manifest = File.Exists(manifestPath) ? JsonNode.Parse(await File.ReadAllTextAsync(manifestPath))!.AsObject() : new JsonObject();
-    var sources = manifest["sources"] as JsonArray ?? new JsonArray();
-    foreach (var source in sources.Where(n => n?["url"]?.GetValue<string>() is var url &&
-        (url == StructuredColumnNormalizer.SourceUrl || url == ColumnObservationNormalizer.SourceUrl)).ToArray())
-        sources.Remove(source);
-    sources.Add(Source(StructuredColumnNormalizer.SourceUrl, structures));
-    sources.Add(Source(ColumnObservationNormalizer.SourceUrl, observations));
-    if (sources.Parent is null) manifest["sources"] = sources;
-    await WriteIfChanged(manifestPath, manifest);
-}
+pendingWrites.Add((manifestPath, finalManifest));
+await FlushWritesAsync(pendingWrites, indentedJsonOptions);
 
 static Dictionary<string, string> ParseArguments(string[] values)
 {
+    HashSet<string> flags = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "include-custom-tables",
+        "observations-only",
+        "sentinel-only",
+        "prune-official-xdr-tables",
+    };
+    HashSet<string> valuedOptions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "out",
+        "observations-file",
+        "sentinel-dir",
+        "sentinel-workspace-id",
+        "asim-dir",
+    };
+
     var parsed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     for (var i = 0; i < values.Length; i++)
     {
         if (!values[i].StartsWith("--", StringComparison.Ordinal))
-            throw new ArgumentException("Arguments must be --name value pairs, except --include-custom-tables and --sentinel-only.");
+            throw new ArgumentException($"Unexpected argument '{values[i]}'.");
         var name = values[i][2..];
-        if (name.Equals("include-custom-tables", StringComparison.OrdinalIgnoreCase) ||
-            name.Equals("observations-only", StringComparison.OrdinalIgnoreCase) ||
-            name.Equals("sentinel-only", StringComparison.OrdinalIgnoreCase) ||
-            name.Equals("prune-official-xdr-tables", StringComparison.OrdinalIgnoreCase))
+        if (flags.Contains(name))
         {
             parsed[name] = "true";
             continue;
         }
+        if (!valuedOptions.Contains(name))
+            throw new ArgumentException($"Unknown option '--{name}'.");
         if (i + 1 >= values.Length || values[i + 1].StartsWith("--", StringComparison.Ordinal))
-            throw new ArgumentException("Arguments must be --name value pairs, except --include-custom-tables and --sentinel-only.");
+            throw new ArgumentException($"Option '--{name}' requires a value.");
         parsed[name] = values[++i];
     }
     return parsed;
 }
+
+static async Task<JsonObject> LoadManifestAsync(string path) =>
+    File.Exists(path) ? JsonNode.Parse(await File.ReadAllTextAsync(path))!.AsObject() : new JsonObject();
+
+static void UpsertManifestSource(JsonObject manifest, string url, JsonObject content)
+{
+    var sources = manifest["sources"] as JsonArray ?? new JsonArray();
+    foreach (var existing in sources.Where(n => n?["url"]?.GetValue<string>() == url).ToArray())
+        sources.Remove(existing);
+    sources.Add(Source(url, content));
+    if (sources.Parent is null) manifest["sources"] = sources;
+}
+
+static async Task<string> GetStringWithRetryAsync(HttpClient http, string url, bool attachGitHubToken = false)
+{
+    const int maxAttempts = 3;
+    for (var attempt = 1; ; attempt++)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        if (attachGitHubToken &&
+            Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+            uri.Host.Equals("api.github.com", StringComparison.OrdinalIgnoreCase) &&
+            Environment.GetEnvironmentVariable("GITHUB_TOKEN") is { Length: > 0 } token)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+        try
+        {
+            using var response = await http.SendAsync(request);
+            if (attempt < maxAttempts && IsTransientStatus(response.StatusCode))
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(250 * attempt));
+                continue;
+            }
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadAsStringAsync();
+        }
+        catch (HttpRequestException) when (attempt < maxAttempts)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(250 * attempt));
+        }
+        catch (TaskCanceledException) when (attempt < maxAttempts)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(250 * attempt));
+        }
+    }
+}
+
+static bool IsTransientStatus(HttpStatusCode statusCode) =>
+    statusCode == HttpStatusCode.TooManyRequests || (int)statusCode >= 500;
 
 static async Task<string> GetAzureCliAccessToken()
 {
@@ -183,9 +260,11 @@ static async Task<string> GetAzureCliAccessToken()
     startInfo.ArgumentList.Add("tsv");
 
     using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Unable to start Azure CLI. Install Azure CLI and run 'az login'.");
-    var output = await process.StandardOutput.ReadToEndAsync();
-    var error = await process.StandardError.ReadToEndAsync();
-    await process.WaitForExitAsync();
+    var outputTask = process.StandardOutput.ReadToEndAsync();
+    var errorTask = process.StandardError.ReadToEndAsync();
+    await Task.WhenAll(outputTask, errorTask, process.WaitForExitAsync());
+    var output = outputTask.Result;
+    var error = errorTask.Result;
     if (process.ExitCode != 0 || string.IsNullOrWhiteSpace(output))
         throw new InvalidOperationException("Azure CLI could not acquire a Log Analytics token. Run 'az login' and verify workspace access." +
             (string.IsNullOrWhiteSpace(error) ? string.Empty : " Azure CLI reported an error."));
@@ -235,9 +314,8 @@ static async Task<(JsonObject? Snapshot, IReadOnlyList<OfficialXdrTableSource> S
     IReadOnlyList<OfficialXdrTableDocument> documents;
     try
     {
-        using var response = await http.GetAsync(defenderXdrContentsUrl);
-        response.EnsureSuccessStatusCode();
-        documents = OfficialXdrTableNormalizer.DiscoverDocuments(await response.Content.ReadAsStringAsync());
+        var listing = await GetStringWithRetryAsync(http, defenderXdrContentsUrl, attachGitHubToken: true);
+        documents = OfficialXdrTableNormalizer.DiscoverDocuments(listing);
     }
     catch (Exception exception)
     {
@@ -247,21 +325,38 @@ static async Task<(JsonObject? Snapshot, IReadOnlyList<OfficialXdrTableSource> S
 
     var sources = existingSources.ToDictionary(source => source.TableName, StringComparer.OrdinalIgnoreCase);
     var discoveredUrls = new HashSet<string>(documents.Select(document => document.MarkdownUrl), StringComparer.OrdinalIgnoreCase);
-    foreach (var document in documents)
+    using var gate = new SemaphoreSlim(maxConcurrentFetches);
+    var fetched = await Task.WhenAll(documents.Select(async document =>
     {
+        await gate.WaitAsync();
         try
         {
-            using var response = await http.GetAsync(document.MarkdownUrl);
-            response.EnsureSuccessStatusCode();
-            var markdown = await response.Content.ReadAsStringAsync();
+            var markdown = await GetStringWithRetryAsync(http, document.MarkdownUrl);
             var source = OfficialXdrTableNormalizer.SourceFromDocument(document, markdown);
-            tables[source.TableName] = OfficialXdrTableNormalizer.Normalize(source, markdown);
-            sources[source.TableName] = source;
+            var normalized = OfficialXdrTableNormalizer.Normalize(source, markdown);
+            return (Success: true, Document: document, Source: (OfficialXdrTableSource?)source, Table: (JsonObject?)normalized, Error: (string?)null);
         }
         catch (Exception exception)
         {
-            var retained = existingSources.FirstOrDefault(source => source.MarkdownUrl.Equals(document.MarkdownUrl, StringComparison.OrdinalIgnoreCase));
-            Console.Error.WriteLine($"warning: retaining the last known official XDR schema for '{retained?.TableName ?? document.FileName}': {exception.Message}");
+            return (Success: false, Document: document, Source: (OfficialXdrTableSource?)null, Table: (JsonObject?)null, Error: exception.Message);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }));
+
+    foreach (var result in fetched)
+    {
+        if (result.Success)
+        {
+            tables[result.Source!.TableName] = result.Table!;
+            sources[result.Source.TableName] = result.Source;
+        }
+        else
+        {
+            var retained = existingSources.FirstOrDefault(source => source.MarkdownUrl.Equals(result.Document.MarkdownUrl, StringComparison.OrdinalIgnoreCase));
+            Console.Error.WriteLine($"warning: retaining the last known official XDR schema for '{retained?.TableName ?? result.Document.FileName}': {result.Error}");
         }
     }
 
@@ -363,10 +458,25 @@ static JsonObject Source(string url, JsonObject content) => new()
     ["sha256"] = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content.ToJsonString()))).ToLowerInvariant(),
 };
 
-static async Task WriteIfChanged(string path, JsonObject value)
+static async Task FlushWritesAsync(IReadOnlyList<(string Path, JsonObject Value)> writes, JsonSerializerOptions options)
 {
-    var json = value.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + Environment.NewLine;
+    foreach (var (path, value) in writes)
+        await WriteIfChanged(path, value, options);
+}
+
+static async Task WriteIfChanged(string path, JsonObject value, JsonSerializerOptions options)
+{
+    var json = value.ToJsonString(options) + "\n";
     if (File.Exists(path) && await File.ReadAllTextAsync(path) == json) return;
-    await File.WriteAllTextAsync(path, json);
+    var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
+    try
+    {
+        await File.WriteAllTextAsync(tempPath, json);
+        File.Move(tempPath, path, overwrite: true);
+    }
+    finally
+    {
+        if (File.Exists(tempPath)) File.Delete(tempPath);
+    }
     Console.WriteLine($"updated {path}");
 }
