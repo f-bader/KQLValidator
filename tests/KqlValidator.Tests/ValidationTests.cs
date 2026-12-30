@@ -1268,6 +1268,22 @@ public sealed class ValidationTests
         Assert.DoesNotContain(semantic.Diagnostics, d => d.Category == "syntax");
     }
 
+    [Fact]
+    public void Multiline_block_comment_preserves_subsequent_diagnostic_line_numbers()
+    {
+        var result = Validate("/* line 1\nline 2\nline 3 */\nDeviceEvents\n| join (DeviceProcessEvents) on DeviceId", profile: LintProfile.Hunting);
+        var joinHint = Assert.Single(result.Diagnostics, d => d.RuleId == "KQLH009");
+        Assert.Equal(5, joinHint.Span.Line);
+    }
+
+    [Fact]
+    public void Blocking_kusto_error_skips_detection_output_diagnostics()
+    {
+        var result = Validate("DeviceEvents | where", profile: LintProfile.Detection);
+        Assert.False(result.Valid);
+        Assert.DoesNotContain(result.Diagnostics, d => d.RuleId is "KQLD001" or "KQLD002" or "KQLD003" or "KQLD004");
+    }
+
     private ValidationResponse Validate(
         string query,
         KqlEnvironment environment = KqlEnvironment.Xdr,

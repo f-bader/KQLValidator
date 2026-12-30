@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Kusto.Language.Syntax;
 
 namespace KqlValidator.Validation;
@@ -19,10 +18,13 @@ internal static class ParseStatementInspector
             {
                 if (child.Kind == SyntaxKind.NameDeclaration)
                     count++;
-            });
-            statements.Add(new(parse.TextStart, parse.Width, count,
-                Regex.IsMatch(parse.ToString(), @"(?i)\bkind\s*=\s*regex\b", RegexOptions.CultureInvariant,
-                    TimeSpan.FromMilliseconds(250))));
+            }, fnDescend: child => !ReferenceEquals(child, parse.Expression) && !ReferenceEquals(child, parse.Parameters));
+            var isRegex = parse.Parameters.Any(parameter =>
+                parameter.Name.SimpleName.Equals("kind", StringComparison.OrdinalIgnoreCase) &&
+                (parameter.Expression is NameReference kindName
+                    ? kindName.SimpleName.Equals("regex", StringComparison.OrdinalIgnoreCase)
+                    : parameter.Expression.ConstantValue is string kindValue && kindValue.Equals("regex", StringComparison.OrdinalIgnoreCase)));
+            statements.Add(new(parse.TextStart, parse.Width, count, isRegex));
         });
         return statements;
     }

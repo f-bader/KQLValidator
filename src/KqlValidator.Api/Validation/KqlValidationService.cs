@@ -56,7 +56,7 @@ public sealed partial class KqlValidationService(
             .Select(diagnostic => (diagnostic.Code, diagnostic.Start, diagnostic.Length))
             .ToHashSet();
 
-        var candidates = code.GetDiagnostics(kustoCancellation)
+        var kustoDiagnostics = code.GetDiagnostics(kustoCancellation)
             // Kusto clears row scope inside invoke arguments. FileProfile's column
             // selector is checked against the input scope separately below.
             .Where(diagnostic => diagnostic.Code != "KS142" || !fileProfilePositions.Contains(diagnostic.Start))
@@ -69,12 +69,16 @@ public sealed partial class KqlValidationService(
                 KqlLinter.Span(request.Query, diagnostic.Start, diagnostic.Length),
                 "https://learn.microsoft.com/en-us/kusto/query/",
                 syntaxDiagnostics.Contains((diagnostic.Code, diagnostic.Start, diagnostic.Length)) ? "syntax" : "semantic"))
+            .ToArray();
+        var blockingKustoError = kustoDiagnostics.Any(x => x.Severity == Contracts.DiagnosticSeverity.Error);
+
+        var candidates = kustoDiagnostics
             .Concat(ColumnWildcardAnalysis.EmptyProjectionDiagnostics(request.Query, code, cancellationToken))
             .Concat(fileProfileDiagnostics)
             .Concat(ValidateFileProfileLimits(request.Query, code, cancellationToken))
             .Concat(linter.Analyze(request, lintPolicy, code, cancellationToken))
             .Concat(defenderNrtValidator.Analyze(request, lintPolicy, references.Tables, references.Columns, code, cancellationToken))
-            .Concat(DetectionOutputDiagnostics(request, outputColumns, code, schema, lintPolicy, cancellationToken))
+            .Concat(blockingKustoError ? [] : DetectionOutputDiagnostics(request, outputColumns, code, schema, lintPolicy, cancellationToken))
             .ToArray();
         var truncated = candidates.Length > MaxDiagnostics;
         var diagnostics = candidates

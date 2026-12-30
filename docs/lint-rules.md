@@ -74,13 +74,14 @@ For `KQLX002`, use `dynamic([{"Kind":"Account","Value":"example"}])` with one to
 | `defender-nrt` | Explicit `defender-nrt` target, plus `sentinel-nrt` for shared `KQLN007` time-filter validation |
 | `azure-monitor-transformation` | Always for `validate-transformation`; never selected by ordinary validation profiles |
 | `community-detection` | Never; caller opt-in only |
+| `community-observations` | Never; caller opt-in only |
 | `community-correlations` | Never; caller opt-in only |
 
 Categories are `correctness`, `correlation`, `performance`, `reliability`, `detection`, `detection-quality`, `maintainability`, `nrt`, `sentinel`, `transformation`, and `xdr`. `sourceKind` is `microsoft` or `community`.
 
 ## Complete rule catalog
 
-“Default” indicates eligibility under profile defaults. Explicit rule-set selection also includes rows marked “No”; applicability still applies. [Correlation rules](#column-correlations) follow the main catalog.
+“Default” indicates eligibility under profile defaults. Explicit rule-set selection also includes rows marked “No”; applicability still applies. [Correlation rules](#column-correlations) and [observation rules](#column-observations) follow the main catalog.
 
 | ID | Severity | Rule set / category | Default | Trigger and preferred pattern | Original source |
 | --- | --- | --- | ---: | --- | --- |
