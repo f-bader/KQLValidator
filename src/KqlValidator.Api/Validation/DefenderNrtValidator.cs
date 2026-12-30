@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text.RegularExpressions;
 using KqlValidator.Contracts;
 using Kusto.Language;
@@ -6,39 +7,50 @@ using Kusto.Language.Syntax;
 namespace KqlValidator.Validation;
 
 /// <summary>Applies the Defender continuous-NRT constraints after semantic table/column binding.</summary>
-public sealed class DefenderNrtValidator
+public sealed partial class DefenderNrtValidator
 {
     private const int RegexTimeoutMilliseconds = 250;
     private static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(RegexTimeoutMilliseconds);
 
-    private static readonly HashSet<string> XdrTables = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly FrozenSet<string> XdrTables = new[]
     {
         "AlertEvidence", "CloudAppEvents", "DeviceEvents", "DeviceFileCertificateInfo", "DeviceFileEvents",
         "DeviceImageLoadEvents", "DeviceLogonEvents", "DeviceNetworkEvents", "DeviceNetworkInfo", "DeviceInfo",
         "DeviceProcessEvents", "DeviceRegistryEvents", "EmailAttachmentInfo", "EmailEvents", "EmailPostDeliveryEvents",
         "EmailUrlInfo", "IdentityDirectoryEvents", "IdentityLogonEvents", "IdentityQueryEvents", "UrlClickEvents",
-    };
+    }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
-    private static readonly HashSet<string> UnifiedOnlyTables = new(StringComparer.OrdinalIgnoreCase)
-    {
+    private static readonly string[] UnifiedOnlyTables =
+    [
         // The Microsoft NRT table list prints "ABAPAuditLog_C", a truncation of the SAP
         // connector table ABAPAuditLog_CL (docs feedback has been submitted).
         "ABAPAuditLog_CL", "ABAPChangeDocsLog_CL", "AuditLogs", "AWSCloudTrail", "AWSGuardDuty", "AzureActivity",
         "CommonSecurityLog", "GCPAuditLogs", "MicrosoftGraphActivityLogs", "OfficeActivity", "Okta_CL", "OktaV2_CL",
         "ProofpointPOD", "ProofPointTAPClicksPermitted_CL", "ProofPointTAPMessagesDelivered_CL", "SecurityAlert",
         "SecurityEvent", "SigninLogs",
-    };
+    ];
+
+    private static readonly FrozenSet<string> UnifiedTables = XdrTables.Concat(UnifiedOnlyTables)
+        .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     private static readonly IReadOnlySet<string> AllowedTabularOperators = AzureMonitorTransformationFeatures.AllowedPipeOperators;
 
     private static readonly IReadOnlySet<string> ScalarTypes = AzureMonitorTransformationFeatures.ScalarTypes;
 
-    private static readonly Regex StringOrComment = new("""(?<literal>@"(?:""|[^"])*"|@'(?:''|[^'])*'|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|//[^\r\n]*|/\*[\s\S]*?\*/""", RegexOptions.CultureInvariant, RegexTimeout);
-    private static readonly Regex MultiInput = new(@"(?im)(?:^|[;|])\s*(?:join\b|union\b)|\bexternaldata\s*\(", RegexOptions.CultureInvariant, RegexTimeout);
-    private static readonly Regex LocalFunction = new(@"(?im)(?:^|;)\s*let\s+(?<name>[A-Za-z_]\w*)\s*=\s*\((?<parameters>[^)]*)\)\s*\{", RegexOptions.CultureInvariant, RegexTimeout);
-    private static readonly Regex RegexRhs = new("""(?is)\bmatches\s+regex\s+(?<value>@"(?:""|[^"])*"|@'(?:''|[^'])*'|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[A-Za-z_]\w*|[^\s|;]+)""", RegexOptions.CultureInvariant, RegexTimeout);
-    private static readonly Regex Alias = new(@"(?im)\|\s*(?:extend|project)\s+(?<alias>[A-Za-z_]\w*)\s*=\s*(?<source>Timestamp|TimeGenerated)\b", RegexOptions.CultureInvariant, RegexTimeout);
-    private static readonly Regex WhereClause = new(@"(?im)\|\s*where\b(?<predicate>[^|;]*)", RegexOptions.CultureInvariant, RegexTimeout);
+    [GeneratedRegex("""(?<literal>@"(?:""|[^"])*"|@'(?:''|[^'])*'|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|//[^\r\n]*|/\*[\s\S]*?\*/""", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex StringOrComment();
+    [GeneratedRegex(@"(?im)(?:^|[;|])\s*(?:join\b|union\b)|\bexternaldata\s*\(", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex MultiInput();
+    [GeneratedRegex(@"(?im)(?:^|;)\s*let\s+(?<name>[A-Za-z_]\w*)\s*=\s*\((?<parameters>[^)]*)\)\s*\{", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex LocalFunction();
+    [GeneratedRegex("""(?is)\bmatches\s+regex\s+(?<value>@"(?:""|[^"])*"|@'(?:''|[^'])*'|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[A-Za-z_]\w*|[^\s|;]+)""", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex RegexRhs();
+    [GeneratedRegex(@"(?im)\|\s*(?:extend|project)\s+(?<alias>[A-Za-z_]\w*)\s*=\s*(?<source>Timestamp|TimeGenerated)\b", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex Alias();
+    [GeneratedRegex(@"(?im)\|\s*where\b(?<predicate>[^|;]*)", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex WhereClause();
+    [GeneratedRegex(@"(?i)\b(?<field>TimeGenerated|ingestion_time|Timestamp)\b\s*(?:\(\s*\))?\s*(?:(?:==|=~|!=|!~|<=|>=|=|<|>)\s*|(?:between|in)\b)", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex DefaultTemporal();
 
     private readonly LintRuleCatalog rules;
     private readonly DefenderNrtFeatures features;
@@ -96,9 +108,7 @@ public sealed class DefenderNrtValidator
                 $"Defender continuous NRT rules must reference exactly one table; this query references {names}.", 0);
         }
 
-        var allowed = new HashSet<string>(XdrTables, StringComparer.OrdinalIgnoreCase);
-        if (environment == KqlEnvironment.Unified)
-            allowed.UnionWith(UnifiedOnlyTables);
+        var allowed = environment == KqlEnvironment.Unified ? UnifiedTables : XdrTables;
 
         foreach (var table in referencedTables.Where(table => !allowed.Contains(table)))
         {
@@ -120,14 +130,14 @@ public sealed class DefenderNrtValidator
 
     private void AddStructuralDiagnostics(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query, string searchable, CancellationToken cancellationToken)
     {
-        foreach (Match match in MultiInput.Matches(searchable))
+        foreach (Match match in MultiInput().Matches(searchable))
         {
             cancellationToken.ThrowIfCancellationRequested();
             Add(diagnostics, policy, query, "KQLN001",
                 "Defender continuous NRT rules do not support join, union, or externaldata. Rewrite this as a single-input query or use a scheduled detection.", match.Index, match.Length);
         }
 
-        foreach (Match match in StringOrComment.Matches(query))
+        foreach (Match match in StringOrComment().Matches(query))
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (match.Groups["literal"].Success) continue;
@@ -158,7 +168,7 @@ public sealed class DefenderNrtValidator
     private HashSet<string> CollectLocalScalarFunctions(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query, CancellationToken cancellationToken)
     {
         var functions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (Match match in LocalFunction.Matches(MaskCommentsAndStrings(query)))
+        foreach (Match match in LocalFunction().Matches(MaskCommentsAndStrings(query)))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var parameters = match.Groups["parameters"].Value;
@@ -183,7 +193,7 @@ public sealed class DefenderNrtValidator
                 DefenderNrtFeatures.GetUse(binary) is { Name: "matches regex" } feature && features.ObservedSupport(feature) == true)
                 verifiedOperands.Add(binary.Right.TextStart);
         });
-        foreach (Match match in RegexRhs.Matches(MaskComments(query)))
+        foreach (Match match in RegexRhs().Matches(MaskComments(query)))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var value = match.Groups["value"];
@@ -196,16 +206,24 @@ public sealed class DefenderNrtValidator
 
     private void AddTimeFilterDiagnostics(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query, string searchable, CancellationToken cancellationToken)
     {
-        var temporalNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Timestamp", "TimeGenerated", "ingestion_time" };
-        foreach (Match alias in Alias.Matches(searchable))
+        HashSet<string>? aliases = null;
+        foreach (Match alias in Alias().Matches(searchable))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            temporalNames.Add(alias.Groups["alias"].Value);
+            aliases ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Timestamp", "TimeGenerated", "ingestion_time" };
+            aliases.Add(alias.Groups["alias"].Value);
         }
 
-        var alternatives = string.Join("|", temporalNames.Select(Regex.Escape).OrderByDescending(name => name.Length));
-        var temporal = new Regex($@"(?i)\b(?<field>{alternatives})\b\s*(?:\(\s*\))?\s*(?:(?:==|=~|!=|!~|<=|>=|=|<|>)\s*|(?:between|in)\b)", RegexOptions.CultureInvariant, RegexTimeout);
-        foreach (Match clause in WhereClause.Matches(searchable))
+        Regex temporal;
+        if (aliases is null)
+            temporal = DefaultTemporal();
+        else
+        {
+            var alternatives = string.Join("|", aliases.Select(Regex.Escape).OrderByDescending(name => name.Length));
+            temporal = new Regex($@"(?i)\b(?<field>{alternatives})\b\s*(?:\(\s*\))?\s*(?:(?:==|=~|!=|!~|<=|>=|=|<|>)\s*|(?:between|in)\b)", RegexOptions.CultureInvariant, RegexTimeout);
+        }
+
+        foreach (Match clause in WhereClause().Matches(searchable))
         {
             cancellationToken.ThrowIfCancellationRequested();
             foreach (Match predicate in temporal.Matches(clause.Groups["predicate"].Value))
@@ -249,10 +267,10 @@ public sealed class DefenderNrtValidator
     }
 
     private static string MaskCommentsAndStrings(string query) =>
-        StringOrComment.Replace(query, match => BlankPreservingNewlines(match.Value));
+        StringOrComment().Replace(query, static match => BlankPreservingNewlines(match.Value));
 
     private static string MaskComments(string query) =>
-        StringOrComment.Replace(query, match => match.Groups["literal"].Success ? match.Value : BlankPreservingNewlines(match.Value));
+        StringOrComment().Replace(query, static match => match.Groups["literal"].Success ? match.Value : BlankPreservingNewlines(match.Value));
 
     private static string BlankPreservingNewlines(string text)
     {

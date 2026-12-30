@@ -70,7 +70,7 @@ public sealed partial class KqlLinter
         AddMicrosoftKustoDiagnostics(diagnostics, policy, searchable, cancellationToken);
         AddLargeParseDiagnostics(diagnostics, policy, request.Query, code, cancellationToken);
         diagnostics.AddRange(new SemanticLintInspector(rules, request, policy, code, cancellationToken, observations).Analyze());
-        if (new[] { "KQLR001", "KQLR002", "KQLR003" }.Any(id => policy.IsEnabled(id, rules.Get(id).DefaultSeverity)))
+        if (IsEnabled(policy, "KQLR001") || IsEnabled(policy, "KQLR002") || IsEnabled(policy, "KQLR003"))
             diagnostics.AddRange(new ColumnRelationInspector(relations, rules, code, cancellationToken).Analyze(query, code, policy));
         cancellationToken.ThrowIfCancellationRequested();
         AddTargetDiagnostics(diagnostics, policy, query);
@@ -85,70 +85,79 @@ public sealed partial class KqlLinter
         KustoCode code,
         CancellationToken cancellationToken)
     {
+        if (!IsEnabled(policy, "KQLP007")) return;
         foreach (var parse in ParseStatementInspector.Find(code.Syntax, cancellationToken).Where(x => x.ExtractionCount > 5))
-            Add(diagnostics, policy, query, "KQLP007",
+            diagnostics.Add(rules.CreateDiagnostic(query, "KQLP007",
                 $"This parse statement extracts {parse.ExtractionCount} columns. Split it into statements of no more than five extractions to reduce processing time.",
-                parse.Start, parse.Length);
+                parse.Start, parse.Length));
     }
 
     private void AddTimeFilterDiagnostics(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query, CancellationToken cancellationToken)
     {
-        var hasXdrTable = IsMatch(query, @"(?im)^\s*(Device|Email|Identity|CloudApp|Alert|Behavior)[A-Za-z]+\b");
-        var hasTimeFilter = IsMatch(query, @"(?i)\b(?:Timestamp|TimeGenerated)\s*(?:>=?|\b(?:between|in)\b)");
-        if (hasXdrTable && !hasTimeFilter)
-            Add(diagnostics, policy, query, "KQLH010",
-                "Add an early Timestamp or TimeGenerated filter to bound scanned data.", 0);
+        if (IsEnabled(policy, "KQLH010"))
+        {
+            var hasXdrTable = XdrTableStart().IsMatch(query);
+            var hasTimeFilter = TimeFilter().IsMatch(query);
+            if (hasXdrTable && !hasTimeFilter)
+                diagnostics.Add(rules.CreateDiagnostic(query, "KQLH010",
+                    "Add an early Timestamp or TimeGenerated filter to bound scanned data.", 0));
+        }
 
+        if (!IsEnabled(policy, "KQLH011")) return;
         foreach (Match join in JoinBranch().Matches(query))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!IsMatch(join.Value, @"(?i)\b(?:Timestamp|TimeGenerated)\s*(?:>=?|\b(?:between|in)\b)"))
-                Add(diagnostics, policy, query, "KQLH011",
-                    "Apply a time filter inside this join branch as well as on the left input.", join.Index, join.Length);
+            if (!TimeFilter().IsMatch(join.Value))
+                diagnostics.Add(rules.CreateDiagnostic(query, "KQLH011",
+                    "Apply a time filter inside this join branch as well as on the left input.", join.Index, join.Length));
         }
     }
 
     private void AddLateFilterDiagnostics(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query)
     {
+        if (!IsEnabled(policy, "KQLH012")) return;
         var expensive = ExpensiveOperation().Match(query);
         if (!expensive.Success)
             return;
-        var filter = Find(query, @"(?i)\|\s*where\b");
+        var filter = WherePipe().Match(query);
         if (!filter.Success || filter.Index > expensive.Index)
-            Add(diagnostics, policy, query, "KQLH012",
-                "Apply selective filters before parsing, extraction, regex, or row-wise string transformations.", expensive.Index, expensive.Length);
+            diagnostics.Add(rules.CreateDiagnostic(query, "KQLH012",
+                "Apply selective filters before parsing, extraction, regex, or row-wise string transformations.", expensive.Index, expensive.Length));
     }
 
     private void AddUnboundedResultDiagnostic(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query)
     {
-        if (!IsMatch(query, @"(?i)\b(?:take|limit|top|summarize|count)\b"))
-            Add(diagnostics, policy, query, "KQLH013",
-                "For exploratory hunting, use take, limit, top, count, or an aggregation to avoid unexpectedly large results.", Math.Max(0, query.Length - 1));
+        if (IsEnabled(policy, "KQLH013") && !RowBound().IsMatch(query))
+            diagnostics.Add(rules.CreateDiagnostic(query, "KQLH013",
+                "For exploratory hunting, use take, limit, top, count, or an aggregation to avoid unexpectedly large results.", Math.Max(0, query.Length - 1)));
     }
 
     private void AddProcessIdDiagnostic(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query)
     {
-        var pid = Find(query, @"(?i)\b(?:ProcessId|InitiatingProcessId)\b");
-        if (pid.Success && !IsMatch(query, @"(?i)\b(?:ProcessUniqueId|InitiatingProcessUniqueId|ProcessCreationTime|InitiatingProcessCreationTime)\b"))
-            Add(diagnostics, policy, query, "KQLH014",
-                "Process IDs are reused; identify a process with its unique ID or creation time.", pid.Index, pid.Length);
+        if (!IsEnabled(policy, "KQLH014")) return;
+        var pid = ProcessIdColumn().Match(query);
+        if (pid.Success && !ProcessUniqueColumn().IsMatch(query))
+            diagnostics.Add(rules.CreateDiagnostic(query, "KQLH014",
+                "Process IDs are reused; identify a process with its unique ID or creation time.", pid.Index, pid.Length));
     }
 
     private void AddActionTypeDiagnostics(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query, CancellationToken cancellationToken)
     {
+        if (!IsEnabled(policy, "KQLX001")) return;
         foreach (Match match in ActionTypeLiteral().Matches(query))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var value = match.Groups[1].Value;
             if (!knownActionTypes.Contains(value))
-                Add(diagnostics, policy, query, "KQLX001",
+                diagnostics.Add(rules.CreateDiagnostic(query, "KQLX001",
                     $"'{value}' is not in the bundled XDR ActionType catalog; verify it against the current schema.",
-                    match.Groups[1].Index, match.Groups[1].Length);
+                    match.Groups[1].Index, match.Groups[1].Length));
         }
     }
 
     private void AddAnomalousBehaviorLiteralDiagnostics(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query, CancellationToken cancellationToken)
     {
+        if (!IsEnabled(policy, "KQLX002")) return;
         foreach (Match invocation in AboutLiteral().Matches(query))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -168,8 +177,8 @@ public sealed partial class KqlLinter
             }
             catch (JsonException exception)
             {
-                Add(diagnostics, policy, query, "KQLX002",
-                    $"Invalid GetAnomalousBehaviorsAbout literal: {exception.Message}. Use dynamic([{{\"Kind\":\"Account\",\"Value\":\"example\"}}]) with one to three objects; Kind is required and Value is an optional string.", invocation.Index, invocation.Length);
+                diagnostics.Add(rules.CreateDiagnostic(query, "KQLX002",
+                    $"Invalid GetAnomalousBehaviorsAbout literal: {exception.Message}. Use dynamic([{{\"Kind\":\"Account\",\"Value\":\"example\"}}]) with one to three objects; Kind is required and Value is an optional string.", invocation.Index, invocation.Length));
             }
         }
     }
@@ -184,7 +193,7 @@ public sealed partial class KqlLinter
 
     private void AddWatchlistColumnDiagnostics(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query, CancellationToken cancellationToken)
     {
-        if (!query.Contains("_GetWatchlist", StringComparison.OrdinalIgnoreCase))
+        if (!IsEnabled(policy, "KQLS002") || !query.Contains("_GetWatchlist", StringComparison.OrdinalIgnoreCase))
             return;
 
         foreach (Match watchlist in GetWatchlistPipeline().Matches(query))
@@ -202,14 +211,14 @@ public sealed partial class KqlLinter
                 var preferred = IsSimpleIdentifier(column)
                     ? $"| extend {column} = column_ifexists('{column}', '')"
                     : $"| extend ['{column}'] = column_ifexists('{column}', '')";
-                Add(diagnostics, policy, query, "KQLS002",
+                diagnostics.Add(rules.CreateDiagnostic(query, "KQLS002",
                     $"'{column}' is not native to the Watchlist table and can be absent at deployment. Add {preferred} before referencing it.",
-                    pipeline.Index + usage.Index, usage.Length);
+                    pipeline.Index + usage.Index, usage.Length));
             }
         }
     }
 
-    private static bool IsSimpleIdentifier(string value) => IsMatch(value, "^[A-Za-z_]\\w*$");
+    private static bool IsSimpleIdentifier(string value) => SimpleIdentifier().IsMatch(value);
 
     private static readonly string[] OptionalWatchlistColumns =
     [
@@ -234,23 +243,16 @@ public sealed partial class KqlLinter
                     RegexOptions.CultureInvariant, RegexTimeout)),
             StringComparer.Ordinal);
 
+    private bool IsEnabled(LintPolicy policy, string id) => policy.IsEnabled(id, rules.Get(id).DefaultSeverity);
+
     private void Match(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query, Regex regex, string id, string message, CancellationToken cancellationToken)
     {
-        var severity = rules.Get(id).DefaultSeverity;
-        if (!policy.IsEnabled(id, severity)) return;
+        if (!IsEnabled(policy, id)) return;
         foreach (Match match in regex.Matches(query))
         {
             cancellationToken.ThrowIfCancellationRequested();
             diagnostics.Add(rules.CreateDiagnostic(query, id, message, match.Index, match.Length));
         }
-    }
-
-    private void Add(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query, string id,
-        string message, int start, int length = 1)
-    {
-        var severity = rules.Get(id).DefaultSeverity;
-        if (policy.IsEnabled(id, severity))
-            diagnostics.Add(rules.CreateDiagnostic(query, id, message, start, length));
     }
 
     private void AddMicrosoftKustoDiagnostics(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string query, CancellationToken cancellationToken)
@@ -272,10 +274,10 @@ public sealed partial class KqlLinter
 
     private void AddTargetDiagnostics(List<ValidationDiagnostic> diagnostics, LintPolicy policy, string originalQuery)
     {
-        if (originalQuery.Length > 10_000)
-            Add(diagnostics, policy, originalQuery, "KQLS001",
+        if (originalQuery.Length > 10_000 && IsEnabled(policy, "KQLS001"))
+            diagnostics.Add(rules.CreateDiagnostic(originalQuery, "KQLS001",
                 $"Sentinel analytics rule queries cannot exceed 10,000 characters; this query is {originalQuery.Length} characters. Shorten it or move large literal lists and pattern data into a watchlist or other managed external source.", 10_000,
-                originalQuery.Length - 10_000);
+                originalQuery.Length - 10_000));
     }
 
     private void AddCommunityDiagnostics(
@@ -284,26 +286,30 @@ public sealed partial class KqlLinter
         Match(diagnostics, policy, searchableQuery, DisplayNameIdentity(), "KQLQ001",
             "Prefer a stable identifier over this display-name comparison when the source exposes one.", cancellationToken);
 
-        if (IsMatch(searchableQuery, @"(?i)\bDeviceProcessEvents\b") &&
-            IsMatch(searchableQuery, @"(?i)\b(?:InitiatingProcess)?FileName\s*(?:==|=~|in~?)") &&
-            !IsMatch(searchableQuery, @"(?i)\b(?:Initiating)?ProcessVersionInfoOriginalFileName\b"))
+        if (IsEnabled(policy, "KQLQ002") &&
+            DeviceProcessEventsTable().IsMatch(searchableQuery) &&
+            FileNamePredicate().IsMatch(searchableQuery) &&
+            !OriginalFileNameColumn().IsMatch(searchableQuery))
         {
-            var fileName = Find(searchableQuery, @"(?i)\b(?:InitiatingProcess)?FileName\b");
-            Add(diagnostics, policy, originalQuery, "KQLQ002",
+            var fileName = FileNameColumn().Match(searchableQuery);
+            diagnostics.Add(rules.CreateDiagnostic(originalQuery, "KQLQ002",
                 "Consider matching ProcessVersionInfoOriginalFileName as well as FileName to tolerate renamed binaries.",
-                fileName.Index, fileName.Length);
+                fileName.Index, fileName.Length));
         }
 
-        foreach (Match exclusion in InlineExclusion().Matches(searchableQuery))
+        if (IsEnabled(policy, "KQLQ003"))
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var lineStart = originalQuery.LastIndexOf('\n', Math.Max(0, exclusion.Index - 1)) + 1;
-            var lineEnd = originalQuery.IndexOf('\n', exclusion.Index);
-            if (lineEnd < 0) lineEnd = originalQuery.Length;
-            var line = originalQuery[lineStart..lineEnd];
-            if (!line.Contains("//", StringComparison.Ordinal))
-                Add(diagnostics, policy, originalQuery, "KQLQ003",
-                    "Document the reason and ownership for this inline exclusion or allowlist.", exclusion.Index, exclusion.Length);
+            foreach (Match exclusion in InlineExclusion().Matches(searchableQuery))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var lineStart = originalQuery.LastIndexOf('\n', Math.Max(0, exclusion.Index - 1)) + 1;
+                var lineEnd = originalQuery.IndexOf('\n', exclusion.Index);
+                if (lineEnd < 0) lineEnd = originalQuery.Length;
+                var line = originalQuery[lineStart..lineEnd];
+                if (!line.Contains("//", StringComparison.Ordinal))
+                    diagnostics.Add(rules.CreateDiagnostic(originalQuery, "KQLQ003",
+                        "Document the reason and ownership for this inline exclusion or allowlist.", exclusion.Index, exclusion.Length));
+            }
         }
 
         Match(diagnostics, policy, searchableQuery, SentinelNrtCorrelation(), "KQLQ004",
@@ -313,26 +319,17 @@ public sealed partial class KqlLinter
     internal static SourceSpan Span(string query, int start, int length)
     {
         start = Math.Clamp(start, 0, query.Length);
-        var line = 1;
-        var lastLine = -1;
-        for (var i = 0; i < start; i++)
-            if (query[i] == '\n') { line++; lastLine = i; }
+        var prefix = query.AsSpan(0, start);
+        var lastLine = prefix.LastIndexOf('\n');
+        var line = lastLine < 0 ? 1 : prefix.Count('\n') + 1;
         return new SourceSpan(start, Math.Max(0, Math.Min(length, query.Length - start)), line, start - lastLine);
     }
 
-    private static bool IsMatch(string input, string pattern) =>
-        Regex.IsMatch(input, pattern, RegexOptions.CultureInvariant, RegexTimeout);
-
-    private static Match Find(string input, string pattern) =>
-        Regex.Match(input, pattern, RegexOptions.CultureInvariant, RegexTimeout);
-
     // String literals are matched first and kept verbatim so a "//" inside a literal
     // (for example a URL) is never mistaken for a line comment.
-    private static string MaskComments(string query) => Regex.Replace(
+    private static string MaskComments(string query) => StringOrComment().Replace(
         query,
-        """(?<literal>@"(?:""|[^"])*"|@'(?:''|[^'])*'|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|//[^\r\n]*|/\*[\s\S]*?\*/""",
-        m => m.Groups["literal"].Success ? m.Value : BlankPreservingNewlines(m.Value),
-        RegexOptions.CultureInvariant, RegexTimeout);
+        static m => m.Groups["literal"].Success ? m.Value : BlankPreservingNewlines(m.Value));
 
     private static string BlankPreservingNewlines(string text)
     {
@@ -344,11 +341,36 @@ public sealed partial class KqlLinter
         return new string(buffer);
     }
 
-    private static string MaskStringLiterals(string query) => Regex.Replace(
+    private static string MaskStringLiterals(string query) => StringLiteral().Replace(
         query,
-        "(?<!\\[)'(?:''|[^'])*'|(?<!\\[)\"(?:\"\"|[^\"])*\"",
-        match => new string(' ', match.Length), RegexOptions.CultureInvariant, RegexTimeout);
+        static match => new string(' ', match.Length));
 
+    [GeneratedRegex("""(?<literal>@"(?:""|[^"])*"|@'(?:''|[^'])*'|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|//[^\r\n]*|/\*[\s\S]*?\*/""", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex StringOrComment();
+    [GeneratedRegex("(?<!\\[)'(?:''|[^'])*'|(?<!\\[)\"(?:\"\"|[^\"])*\"", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex StringLiteral();
+    [GeneratedRegex(@"^[A-Za-z_]\w*$", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex SimpleIdentifier();
+    [GeneratedRegex(@"(?im)^\s*(Device|Email|Identity|CloudApp|Alert|Behavior)[A-Za-z]+\b", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex XdrTableStart();
+    [GeneratedRegex(@"(?i)\b(?:Timestamp|TimeGenerated)\s*(?:>=?|\b(?:between|in)\b)", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex TimeFilter();
+    [GeneratedRegex(@"(?i)\|\s*where\b", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex WherePipe();
+    [GeneratedRegex(@"(?i)\b(?:take|limit|top|summarize|count)\b", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex RowBound();
+    [GeneratedRegex(@"(?i)\b(?:ProcessId|InitiatingProcessId)\b", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex ProcessIdColumn();
+    [GeneratedRegex(@"(?i)\b(?:ProcessUniqueId|InitiatingProcessUniqueId|ProcessCreationTime|InitiatingProcessCreationTime)\b", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex ProcessUniqueColumn();
+    [GeneratedRegex(@"(?i)\bDeviceProcessEvents\b", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex DeviceProcessEventsTable();
+    [GeneratedRegex(@"(?i)\b(?:InitiatingProcess)?FileName\s*(?:==|=~|in~?)", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex FileNamePredicate();
+    [GeneratedRegex(@"(?i)\b(?:Initiating)?ProcessVersionInfoOriginalFileName\b", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex OriginalFileNameColumn();
+    [GeneratedRegex(@"(?i)\b(?:InitiatingProcess)?FileName\b", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
+    private static partial Regex FileNameColumn();
     [GeneratedRegex(@"(?im)(?:^|;)\s*search\s+(?!in\s*\()", RegexOptions.None, RegexTimeoutMilliseconds)]
     private static partial Regex UnscopedSearch();
     [GeneratedRegex(@"(?i)\b(?:search|where)\b[^\r\n|;]*\*\s*(?:has|contains|matches|==|=~)", RegexOptions.None, RegexTimeoutMilliseconds)]
