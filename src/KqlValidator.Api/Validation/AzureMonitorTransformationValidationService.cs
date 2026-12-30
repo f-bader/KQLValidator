@@ -300,7 +300,7 @@ public sealed partial class AzureMonitorTransformationValidationService(
 
     private sealed record References(IReadOnlyList<string> Columns, IReadOnlyList<string> Functions);
 
-    [GeneratedRegex("""@?(?:\"(?:\"\"|\\.|[^\"])*\"|'(?:''|\\.|[^'])*')|//[^\r\n]*|/\*[\s\S]*?\*/""", RegexOptions.None, RegexTimeoutMilliseconds)]
+    [GeneratedRegex("""@"(?:""|[^"])*"|@'(?:''|[^'])*'|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|//[^\r\n]*|/\*[\s\S]*?\*/""", RegexOptions.None, RegexTimeoutMilliseconds)]
     private static partial Regex Mask();
     [GeneratedRegex(@"\b(?<function>[A-Za-z_]\w*)\s*\(", RegexOptions.None, RegexTimeoutMilliseconds)]
     private static partial Regex FunctionCall();
