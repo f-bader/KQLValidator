@@ -36,11 +36,11 @@ public static class XdrSchemaNormalizer
 
     private static string NormalizeType(string type) => type.Trim().ToLowerInvariant() switch
     {
-        "int16" or "int32" or "integer" => "int",
-        "int64" or "bigint" => "long",
-        "boolean" => "bool",
+        "int" or "int16" or "int32" or "integer" => "int",
+        "long" or "int64" or "bigint" => "long",
+        "bool" or "boolean" => "bool",
         "object" or "array" => "dynamic",
-        "float" or "double" or "decimal" => "real",
+        "real" or "float" or "double" or "decimal" => "real",
         "date" or "datetime" => "datetime",
         "guid" => "guid",
         "timespan" => "timespan",
