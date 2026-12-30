@@ -43,6 +43,9 @@ public sealed class CustomSchemaCatalogTests : IDisposable
     [InlineData("{\"common\":{\"nope\":true},\"environments\":{}}", "Unknown property")]
     [InlineData("{\"common\":{\"tables\":[{\"name\":\"Bad\",\"columns\":[{\"name\":\"x\",\"type\":\"not-a-type\"}]}]},\"environments\":{}}", "supported KQL scalar type")]
     [InlineData("{\"common\":{\"functions\":[{\"name\":\"F\",\"parameters\":[],\"returns\":{\"kind\":\"scalar\",\"type\":\"string\",\"preserveInput\":true}}]},\"environments\":{}}", "cannot have columns or preserve input")]
+    [InlineData("{\"common\":{\"tables\":[{\"name\":\"Collide\",\"columns\":[{\"name\":\"x\",\"type\":\"string\"}]}]},\"environments\":{\"xdr\":{\"functions\":[{\"name\":\"collide\",\"parameters\":[],\"returns\":{\"kind\":\"scalar\",\"type\":\"string\"}}]}}}", "collides")]
+    [InlineData("{\"common\":{\"tables\":[{\"name\":\"FileProfile\",\"columns\":[{\"name\":\"x\",\"type\":\"string\"}]}]},\"environments\":{}}", "collides")]
+    [InlineData("{\"common\":{\"functions\":[{\"name\":\"DeviceEvents\",\"parameters\":[],\"returns\":{\"kind\":\"scalar\",\"type\":\"string\"}}]},\"environments\":{}}", "collides")]
     public void Invalid_overlay_fails_during_catalog_construction(string json, string expected)
     {
         var path = Write(json);
