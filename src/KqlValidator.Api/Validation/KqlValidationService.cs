@@ -52,6 +52,10 @@ public sealed partial class KqlValidationService(
         var watchlistPipelines = CollectWatchlistPipelines(request.Query);
         var fileProfilePositions = fileProfileColumns.Select(x => x.Position).ToHashSet();
 
+        var syntaxDiagnostics = code.GetSyntaxDiagnostics(kustoCancellation)
+            .Select(diagnostic => (diagnostic.Code, diagnostic.Start, diagnostic.Length))
+            .ToHashSet();
+
         var candidates = code.GetDiagnostics(kustoCancellation)
             // Kusto clears row scope inside invoke arguments. FileProfile's column
             // selector is checked against the input scope separately below.
@@ -64,7 +68,7 @@ public sealed partial class KqlValidationService(
                 DiagnosticGuidance(watchlistPipelines, diagnostic.Code, diagnostic.Start, diagnostic.Description),
                 KqlLinter.Span(request.Query, diagnostic.Start, diagnostic.Length),
                 "https://learn.microsoft.com/en-us/kusto/query/",
-                diagnostic.Code.StartsWith("KS", StringComparison.Ordinal) ? "syntax" : "semantic"))
+                syntaxDiagnostics.Contains((diagnostic.Code, diagnostic.Start, diagnostic.Length)) ? "syntax" : "semantic"))
             .Concat(ColumnWildcardAnalysis.EmptyProjectionDiagnostics(request.Query, code, cancellationToken))
             .Concat(fileProfileDiagnostics)
             .Concat(ValidateFileProfileLimits(request.Query, code, cancellationToken))

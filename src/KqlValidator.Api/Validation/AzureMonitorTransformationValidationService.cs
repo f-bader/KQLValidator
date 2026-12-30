@@ -46,6 +46,9 @@ public sealed partial class AzureMonitorTransformationValidationService(
             .ToArray() ?? [];
 
         var references = GatherReferences(code, cancellationToken);
+        var syntaxDiagnostics = code.GetSyntaxDiagnostics(kustoCancellation)
+            .Select(diagnostic => (diagnostic.Code, diagnostic.Start, diagnostic.Length))
+            .ToHashSet();
         var kustoDiagnostics = code.GetDiagnostics(kustoCancellation)
             .Select(diagnostic => new ValidationDiagnostic(
                 diagnostic.Code,
@@ -55,7 +58,7 @@ public sealed partial class AzureMonitorTransformationValidationService(
                 diagnostic.Description,
                 KqlLinter.Span(request.Query, diagnostic.Start, diagnostic.Length),
                 "https://learn.microsoft.com/en-us/kusto/query/",
-                diagnostic.Code.StartsWith("KS", StringComparison.Ordinal) ? "syntax" : "semantic"))
+                syntaxDiagnostics.Contains((diagnostic.Code, diagnostic.Start, diagnostic.Length)) ? "syntax" : "semantic"))
             .ToArray();
         var blockingKustoDiagnostic = kustoDiagnostics.Any(x => x.Severity == ContractSeverity.Error);
 

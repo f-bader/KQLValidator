@@ -1257,6 +1257,17 @@ public sealed class ValidationTests
         Assert.DoesNotContain(urlRegex.Diagnostics, d => d.RuleId == "KQLN005");
     }
 
+    [Fact]
+    public void Kusto_syntax_and_semantic_diagnostics_report_distinct_categories()
+    {
+        var syntax = Validate("DeviceEvents | where");
+        var semantic = Validate("DeviceEvents | project MissingColumnName");
+
+        Assert.Contains(syntax.Diagnostics, d => d.Category == "syntax" && d.Severity == DiagnosticSeverity.Error);
+        Assert.Contains(semantic.Diagnostics, d => d.Category == "semantic" && d.Severity == DiagnosticSeverity.Error);
+        Assert.DoesNotContain(semantic.Diagnostics, d => d.Category == "syntax");
+    }
+
     private ValidationResponse Validate(
         string query,
         KqlEnvironment environment = KqlEnvironment.Xdr,
