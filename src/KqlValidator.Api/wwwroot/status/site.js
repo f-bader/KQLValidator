@@ -10,6 +10,7 @@
     items: [],
     lintRules: [],
     schemaRequest: 0,
+    tableRequest: 0,
     schemaLoading: false,
     searchTimer: null,
     lastChecked: null,
@@ -194,8 +195,12 @@
       renderSchemaResults();
     } catch (error) {
       if (requestId !== state.schemaRequest) return;
-      $("#schema-results").innerHTML = `<div class="error-state"><div><span class="detail-symbol" aria-hidden="true">!</span><p>Schema search could not be loaded. Refresh to try again.</p></div></div>`;
-      $("#load-more").hidden = true;
+      if (reset) {
+        $("#schema-results").innerHTML = `<div class="error-state"><div><span class="detail-symbol" aria-hidden="true">!</span><p>Schema search could not be loaded. Refresh to try again.</p></div></div>`;
+        $("#load-more").hidden = true;
+      } else {
+        setNotice("Additional schema entries could not be loaded. Use Load more to try again.");
+      }
     } finally {
       if (requestId === state.schemaRequest) {
         state.schemaLoading = false;
@@ -206,14 +211,18 @@
   }
 
   async function loadTable(table) {
+    const requestId = ++state.tableRequest;
+    const environment = state.environment;
     const detail = $("#table-detail");
     detail.innerHTML = `<div class="empty-detail"><span class="detail-symbol" aria-hidden="true">…</span><p>Loading ${escapeHtml(table)}…</p></div>`;
     try {
-      const result = await getJson(`/api/v1/environments/${encodeURIComponent(state.environment)}/tables/${encodeURIComponent(table)}`);
+      const result = await getJson(`/api/v1/environments/${encodeURIComponent(environment)}/tables/${encodeURIComponent(table)}`);
+      if (requestId !== state.tableRequest) return;
       detail.innerHTML = `
-        <div class="detail-header"><div class="eyebrow">${escapeHtml(state.environment)} table</div><h3 id="detail-heading">${escapeHtml(result.name)}</h3><p>${result.columns.length} columns in the current catalog</p></div>
+        <div class="detail-header"><div class="eyebrow">${escapeHtml(environment)} table</div><h3 id="detail-heading">${escapeHtml(result.name)}</h3><p>${result.columns.length} columns in the current catalog</p></div>
         <div class="column-list">${result.columns.map((column) => `<div class="column-row"><span>${escapeHtml(column.name)}</span><span>${escapeHtml(column.type)}</span></div>`).join("")}</div>`;
     } catch (error) {
+      if (requestId !== state.tableRequest) return;
       detail.innerHTML = `<div class="error-state"><div><span class="detail-symbol" aria-hidden="true">!</span><p>That table could not be loaded.</p></div></div>`;
     }
   }
@@ -256,24 +265,27 @@
   async function loadOverview() {
     document.body.classList.add("is-refreshing");
     $("#refresh-button").disabled = true;
-    setNotice("");
-    const [discoveryResult, readinessResult, environmentsResult, lintResult] = await Promise.allSettled([
-      getJson("/"), getReadiness(), getJson("/api/v1/environments"), getJson("/api/v1/lint-rules"),
-    ]);
-    const readiness = readinessResult.status === "fulfilled" ? readinessResult.value : { ok: false, status: "error" };
-    setHeroStatus(readiness, discoveryResult.status === "fulfilled");
-    if (discoveryResult.status === "fulfilled" && environmentsResult.status === "fulfilled" && lintResult.status === "fulfilled") {
-      state.lintRules = lintResult.value.items || [];
-      renderOverview(discoveryResult.value, environmentsResult.value, state.lintRules);
-      populateRuleSets(state.lintRules);
-      renderLintRules();
-    } else {
-      setNotice("Some service metadata could not be loaded. Use Refresh to try again.");
-      if (environmentsResult.status === "fulfilled") renderSchemaCards(environmentsResult.value);
+    try {
+      setNotice("");
+      const [discoveryResult, readinessResult, environmentsResult, lintResult] = await Promise.allSettled([
+        getJson("/"), getReadiness(), getJson("/api/v1/environments"), getJson("/api/v1/lint-rules"),
+      ]);
+      const readiness = readinessResult.status === "fulfilled" ? readinessResult.value : { ok: false, status: "error" };
+      setHeroStatus(readiness, discoveryResult.status === "fulfilled");
+      if (discoveryResult.status === "fulfilled" && environmentsResult.status === "fulfilled" && lintResult.status === "fulfilled") {
+        state.lintRules = lintResult.value.items || [];
+        renderOverview(discoveryResult.value, environmentsResult.value, state.lintRules);
+        populateRuleSets(state.lintRules);
+        renderLintRules();
+      } else {
+        setNotice("Some service metadata could not be loaded. Use Refresh to try again.");
+        if (environmentsResult.status === "fulfilled") renderSchemaCards(environmentsResult.value);
+      }
+      await loadSchema(true);
+    } finally {
+      document.body.classList.remove("is-refreshing");
+      $("#refresh-button").disabled = false;
     }
-    await loadSchema(true);
-    document.body.classList.remove("is-refreshing");
-    $("#refresh-button").disabled = false;
   }
 
   $("#refresh-button").addEventListener("click", loadOverview);
