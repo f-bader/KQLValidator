@@ -48,11 +48,11 @@ public sealed class StructuredColumnCatalog
         {
             try
             {
-                var json = File.ReadAllText(path);
-                snapshot = JsonSerializer.Deserialize<StructuredSnapshot>(json, Options)
+                using var stream = File.OpenRead(path);
+                using var document = JsonDocument.Parse(stream);
+                snapshot = document.RootElement.Deserialize<StructuredSnapshot>(Options)
                     ?? throw new InvalidDataException("Empty structured columns snapshot.");
                 StructuredSnapshotValidator.Validate(snapshot);
-                using var document = JsonDocument.Parse(json);
                 hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(document.RootElement)))).ToLowerInvariant();
             }
             catch (Exception e) when (e is JsonException or ArgumentException or NullReferenceException)

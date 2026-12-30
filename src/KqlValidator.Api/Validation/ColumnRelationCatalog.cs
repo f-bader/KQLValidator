@@ -39,11 +39,11 @@ public sealed class ColumnRelationCatalog
         {
             try
             {
-                var json = File.ReadAllText(path);
-                snapshot = JsonSerializer.Deserialize<Snapshot>(json, JsonOptions)
+                using var stream = File.OpenRead(path);
+                using var document = JsonDocument.Parse(stream);
+                snapshot = document.RootElement.Deserialize<Snapshot>(JsonOptions)
                     ?? throw new InvalidDataException("Empty column relations snapshot.");
                 Validate(snapshot);
-                using var document = JsonDocument.Parse(json);
                 hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
                     JsonSerializer.Serialize(document.RootElement)))).ToLowerInvariant();
             }

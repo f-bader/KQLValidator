@@ -20,7 +20,20 @@ public static partial class ColumnObservationSnapshotValidator
     {
         try
         {
-            var value = JsonSerializer.Deserialize<ColumnObservationSnapshot>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web))
+            using var document = JsonDocument.Parse(json);
+            return Parse(document.RootElement);
+        }
+        catch (Exception e) when (e is JsonException or ArgumentException or NullReferenceException)
+        {
+            throw new InvalidDataException("Malformed column observations snapshot.", e);
+        }
+    }
+
+    public static ColumnObservationSnapshot Parse(JsonElement root)
+    {
+        try
+        {
+            var value = root.Deserialize<ColumnObservationSnapshot>(new JsonSerializerOptions(JsonSerializerDefaults.Web))
                 ?? throw new InvalidDataException("Empty column observations snapshot.");
             if (value.Version != 1 || value.Sources is null || value.Observations is null)
                 throw new InvalidDataException("Unsupported column observations snapshot.");

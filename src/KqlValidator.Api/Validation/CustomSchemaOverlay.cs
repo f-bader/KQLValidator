@@ -23,7 +23,8 @@ internal sealed partial class CustomSchemaOverlay
             if (!File.Exists(path))
                 throw new InvalidDataException($"Custom schema catalog '{path}' does not exist.");
 
-            using var document = JsonDocument.Parse(File.ReadAllText(path));
+            using var stream = File.OpenRead(path);
+            using var document = JsonDocument.Parse(stream);
             var root = document.RootElement;
             RequireObject(root, "root");
             EnsureProperties(root, "root", "common", "environments");
