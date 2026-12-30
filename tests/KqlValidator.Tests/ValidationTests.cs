@@ -1219,6 +1219,23 @@ public sealed class ValidationTests
         Assert.Contains(transformation.Diagnostics, d => d.RuleId == "KQLT003");
     }
 
+    [Fact]
+    public void Exponential_let_dag_completes_quickly_in_detection_and_hunting_profiles()
+    {
+        var lines = new List<string> { "let v0 = DeviceEvents | project Timestamp, DeviceId;" };
+        for (var i = 1; i <= 18; i++)
+            lines.Add($"let v{i} = v{i - 1} | join kind=inner (v{i - 1} | project DeviceId) on DeviceId | project Timestamp, DeviceId;");
+        var detectionQuery = string.Join('\n', lines) + "\nv18 | project Timestamp, DeviceId";
+        var joinQuery = string.Join('\n', lines) + "\nDeviceEvents | join kind=leftsemi v18 on DeviceId | take 10";
+
+        var detection = Validate(detectionQuery, profile: LintProfile.Detection);
+        var join = Validate(joinQuery, profile: LintProfile.Hunting);
+
+        Assert.True(detection.Valid, Messages(detection));
+        Assert.Contains(detection.Diagnostics, d => d.RuleId == "KQLD003");
+        Assert.True(join.Valid, Messages(join));
+    }
+
     private ValidationResponse Validate(
         string query,
         KqlEnvironment environment = KqlEnvironment.Xdr,

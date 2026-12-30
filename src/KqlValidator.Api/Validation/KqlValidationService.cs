@@ -70,7 +70,7 @@ public sealed partial class KqlValidationService(
             .Concat(ValidateFileProfileLimits(request.Query, code, cancellationToken))
             .Concat(linter.Analyze(request, lintPolicy, code, cancellationToken))
             .Concat(defenderNrtValidator.Analyze(request, lintPolicy, references.Tables, references.Columns, code, cancellationToken))
-            .Concat(DetectionOutputDiagnostics(request, outputColumns, code, schema, lintPolicy))
+            .Concat(DetectionOutputDiagnostics(request, outputColumns, code, schema, lintPolicy, cancellationToken))
             .ToArray();
         var truncated = candidates.Length > MaxDiagnostics;
         var diagnostics = candidates
@@ -104,7 +104,8 @@ public sealed partial class KqlValidationService(
         IReadOnlyList<ColumnDeclaration> outputColumns,
         KustoCode code,
         EnvironmentSchema schema,
-        LintPolicy policy)
+        LintPolicy policy,
+        CancellationToken cancellationToken)
     {
         var names = outputColumns.Select(x => x.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (!names.Contains("TimeGenerated") && Enabled(policy, "KQLD001"))
@@ -125,17 +126,19 @@ public sealed partial class KqlValidationService(
                 "Prefer Timestamp for native Defender XDR table output. TimeGenerated is also supported.",
                 Math.Max(0, request.Query.Length - 1));
 
-        var eventTables = ActiveOutputTables(code).Where(table => schema.Tables.TryGetValue(table, out var definition) &&
-            definition.Columns.Any(column => column.Name == "ReportId")).ToArray();
-        var endpointEvents = eventTables.Where(table => table.StartsWith("Device", StringComparison.Ordinal) &&
-            schema.Tables[table].Columns.Any(column => column.Name == "DeviceId")).ToArray();
-        if (eventTables.Length > 0 && (!names.Contains("ReportId") || endpointEvents.Length > 0 && !names.Contains("DeviceId")) &&
-            Enabled(policy, "KQLD003"))
-            yield return lintRules.CreateDiagnostic(
-                request.Query, "KQLD003",
-                "The final output drops recommended event identifiers. Retain ReportId for applicable Defender events and DeviceId for endpoint events, " +
-                "for example: | project Timestamp, ReportId, DeviceId. These fields preserve event identity, device scope, and process-tree context.",
-                Math.Max(0, request.Query.Length - 1));
+        if (Enabled(policy, "KQLD003"))
+        {
+            var eventTables = ActiveOutputTables(code, cancellationToken).Where(table => schema.Tables.TryGetValue(table, out var definition) &&
+                definition.Columns.Any(column => column.Name == "ReportId")).ToArray();
+            var endpointEvents = eventTables.Where(table => table.StartsWith("Device", StringComparison.Ordinal) &&
+                schema.Tables[table].Columns.Any(column => column.Name == "DeviceId")).ToArray();
+            if (eventTables.Length > 0 && (!names.Contains("ReportId") || endpointEvents.Length > 0 && !names.Contains("DeviceId")))
+                yield return lintRules.CreateDiagnostic(
+                    request.Query, "KQLD003",
+                    "The final output drops recommended event identifiers. Retain ReportId for applicable Defender events and DeviceId for endpoint events, " +
+                    "for example: | project Timestamp, ReportId, DeviceId. These fields preserve event identity, device scope, and process-tree context.",
+                    Math.Max(0, request.Query.Length - 1));
+        }
 
         if (!names.Overlaps(["DeviceId", "DeviceName", "RemoteDeviceName", "RecipientEmailAddress", "AccountObjectId", "AccountSid", "AccountUpn", "InitiatingProcessAccountObjectId", "InitiatingProcessAccountSid", "InitiatingProcessAccountUpn"]) &&
             Enabled(policy, "KQLD004"))
@@ -147,10 +150,13 @@ public sealed partial class KqlValidationService(
 
     }
 
-    private static IReadOnlySet<string> ActiveOutputTables(KustoCode code)
+    private static IReadOnlySet<string> ActiveOutputTables(KustoCode code, CancellationToken cancellationToken)
     {
+        const int MaxVisits = 4096;
         var tables = new HashSet<string>(StringComparer.Ordinal);
         var visiting = new HashSet<Symbol>();
+        var visitedVariables = new HashSet<VariableSymbol>();
+        var visits = 0;
         if (code.Syntax is QueryBlock block && block.Statements.LastOrDefault()?.Element is ExpressionStatement statement)
             Collect(statement.Expression, 0, new Dictionary<string, SourceArgument>());
         return tables;
@@ -158,7 +164,8 @@ public sealed partial class KqlValidationService(
         // Follow the inputs that produce output rows.
         void Collect(Expression expression, int depth, IReadOnlyDictionary<string, SourceArgument> arguments)
         {
-            if (depth > 64) return;
+            cancellationToken.ThrowIfCancellationRequested();
+            if (depth > 64 || ++visits > MaxVisits) return;
             switch (expression)
             {
                 case ParenthesizedExpression parenthesized:
@@ -171,7 +178,9 @@ public sealed partial class KqlValidationService(
                     Collect(argument.Expression, depth + 1, argument.Context); break;
                 case NameReference { ReferencedSymbol: TableSymbol table }:
                     tables.Add(table.Name); break;
-                case NameReference { ReferencedSymbol: VariableSymbol { Source: { } source } variable } when visiting.Add(variable):
+                case NameReference { ReferencedSymbol: VariableSymbol { Source: { } source } variable }:
+                    if (arguments.Count == 0 && !visitedVariables.Add(variable)) break;
+                    if (!visiting.Add(variable)) break;
                     Collect(source, depth + 1, arguments);
                     visiting.Remove(variable); break;
                 case PipeExpression { Operator: InvokeOperator { Function: FunctionCallExpression { ReferencedSignature.Declaration: { } } call } } pipe:
