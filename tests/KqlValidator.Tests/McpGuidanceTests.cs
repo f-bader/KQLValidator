@@ -3,7 +3,9 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using KqlValidator.Contracts;
 using KqlValidator.Validation;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Logging;
 
 namespace KqlValidator.Tests;
 
@@ -351,5 +353,69 @@ public sealed class McpGuidanceTests(WebApplicationFactory<Program> factory) : I
         using var document = JsonDocument.Parse(json);
         Assert.False(document.RootElement.TryGetProperty("error", out _), json);
         return document.RootElement.GetProperty("result").Clone();
+    }
+
+    [Fact]
+    public async Task Validation_error_in_mcp_tool_returns_actionable_message_without_logging_user_identifiers()
+    {
+        var logs = new System.Collections.Concurrent.ConcurrentBag<(LogLevel Level, string Message)>();
+        using var loggedFactory = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureLogging(logging => logging.AddProvider(new CapturingLoggerProvider(logs))));
+        using var loggedClient = loggedFactory.CreateClient();
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/mcp")
+        {
+            Content = JsonContent.Create(new
+            {
+                jsonrpc = "2.0",
+                id = 99,
+                method = "tools/call",
+                @params = new
+                {
+                    name = "validate_kql",
+                    arguments = new
+                    {
+                        query = "SecretQueryTable | take 1",
+                        environment = "xdr",
+                        profile = "general",
+                        extensions = new
+                        {
+                            tables = new[] { new { name = "SecretTableIdentifier", columns = (object?)null } },
+                        },
+                    },
+                },
+            }),
+        };
+        request.Headers.Accept.ParseAdd("application/json, text/event-stream");
+        using var response = await loggedClient.SendAsync(request, TestContext.Current.CancellationToken);
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var json = response.Content.Headers.ContentType?.MediaType == "text/event-stream"
+            ? string.Join('\n', body.Split('\n').Where(line => line.StartsWith("data: ", StringComparison.Ordinal)).Select(line => line[6..]))
+            : body;
+        using var document = JsonDocument.Parse(json);
+        var result = document.RootElement.GetProperty("result");
+        Assert.True(result.GetProperty("isError").GetBoolean());
+        var text = Assert.Single(result.GetProperty("content").EnumerateArray()).GetProperty("text").GetString()!;
+        Assert.Contains("SecretTableIdentifier", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("An error occurred invoking", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(logs, entry => entry.Level >= LogLevel.Error);
+        Assert.DoesNotContain(logs, entry => entry.Message.Contains("SecretTableIdentifier", StringComparison.Ordinal));
+        Assert.DoesNotContain(logs, entry => entry.Message.Contains("SecretQueryTable", StringComparison.Ordinal));
+    }
+
+    private sealed class CapturingLoggerProvider(System.Collections.Concurrent.ConcurrentBag<(LogLevel Level, string Message)> logs) : ILoggerProvider
+    {
+        public ILogger CreateLogger(string categoryName) => new CapturingLogger(logs);
+        public void Dispose() { }
+    }
+
+    private sealed class CapturingLogger(System.Collections.Concurrent.ConcurrentBag<(LogLevel Level, string Message)> logs) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            logs.Add((logLevel, formatter(state, exception) + (exception is null ? "" : " " + exception)));
     }
 }
