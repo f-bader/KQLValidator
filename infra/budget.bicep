@@ -8,7 +8,7 @@ param budgetName string = 'kql-validator-lab'
 param amount int = 10
 
 @description('Recipients for actual and forecast budget notifications.')
-param contactEmails array
+param contactEmails string[]
 
 @description('Budget start date, aligned to the first day of a month.')
 param startDate string

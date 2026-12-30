@@ -11,6 +11,7 @@ jobs:
     # with GitHub Advanced Security); skip instead of failing while the repo is private.
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
