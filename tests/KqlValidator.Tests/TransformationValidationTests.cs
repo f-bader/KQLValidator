@@ -136,6 +136,30 @@ public sealed class TransformationValidationTests
         Assert.Contains(result.OutputColumns, x => x.Name == "Value" && x.Type == "unknown");
     }
 
+    [Fact]
+    public void Parenthesized_expressions_and_column_named_search_do_not_trigger_KQLT003()
+    {
+        var result = Validate(
+            "source | where (A == 1 and (B == 2 or C == 3)) | where Message has ('ok') | extend search = 'value', TimeGenerated = now()",
+            [new("A", "int"), new("B", "int"), new("C", "int"), new("Message", "string")]);
+
+        Assert.True(result.Valid, Messages(result));
+        Assert.DoesNotContain(result.Diagnostics, x => x.RuleId == "KQLT003");
+    }
+
+    [Theory]
+    [InlineData("source | where Message in~ ('a', 'b') | extend TimeGenerated = now()")]
+    [InlineData("source | where Message !in~ ('a', 'b') | extend TimeGenerated = now()")]
+    [InlineData("source | where Message has_all ('a', 'b') | extend TimeGenerated = now()")]
+    [InlineData("source | where Message hasprefix 'a' | extend TimeGenerated = now()")]
+    [InlineData("source | where Message notcontains 'a' | extend TimeGenerated = now()")]
+    [InlineData("source | extend X = strcat_array(dynamic(['a']), ',') | extend TimeGenerated = now()")]
+    public void Unsupported_transformation_operators_and_functions_still_report_KQLT003(string query)
+    {
+        var result = Validate(query, [new("Message", "string")]);
+        Assert.Contains(result.Diagnostics, x => x.RuleId == "KQLT003" && x.Severity == DiagnosticSeverity.Error);
+    }
+
     private static TransformationValidationResponse Validate(
         string query,
         IReadOnlyList<ColumnDeclaration> source,
