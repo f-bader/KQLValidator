@@ -98,33 +98,47 @@ public sealed partial class AzureMonitorTransformationValidationService(
         var diagnostics = new List<ValidationDiagnostic>();
         var searchable = MaskCommentsAndStrings(query);
 
+        var localFunctions = CollectLocalScalarFunctions(diagnostics, query, searchable);
         SyntaxElement.WalkNodes(code.Syntax, node =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (node is QueryOperator && !AllowedQueryOperatorKinds.Contains(node.Kind))
-                Add(diagnostics, query, "KQLT002",
-                    $"'{node.Kind.ToString().Replace("Operator", string.Empty, StringComparison.Ordinal)}' is not a supported Azure Monitor transformation tabular operator.",
-                    node.TextStart, node.Width);
+            switch (node)
+            {
+                case QueryOperator when !AllowedQueryOperatorKinds.Contains(node.Kind):
+                    Add(diagnostics, query, "KQLT002",
+                        $"'{node.Kind.ToString().Replace("Operator", string.Empty, StringComparison.Ordinal)}' is not a supported Azure Monitor transformation tabular operator.",
+                        node.TextStart, node.Width);
+                    break;
+                case BinaryExpression binary when UnsupportedStringOperators.Contains(binary.Operator.Text):
+                    Add(diagnostics, query, "KQLT003",
+                        $"'{binary.Operator.Text}' is not a supported Azure Monitor transformation string operator.",
+                        binary.Operator.TextStart, binary.Operator.Width);
+                    break;
+                case InExpression inExpression when UnsupportedStringOperators.Contains(inExpression.Operator.Text):
+                    Add(diagnostics, query, "KQLT003",
+                        $"'{inExpression.Operator.Text}' is not a supported Azure Monitor transformation string operator.",
+                        inExpression.Operator.TextStart, inExpression.Operator.Width);
+                    break;
+                case HasAnyExpression hasAny when UnsupportedStringOperators.Contains(hasAny.Operator.Text):
+                    Add(diagnostics, query, "KQLT003",
+                        $"'{hasAny.Operator.Text}' is not a supported Azure Monitor transformation string operator.",
+                        hasAny.Operator.TextStart, hasAny.Operator.Width);
+                    break;
+                case HasAllExpression hasAll when UnsupportedStringOperators.Contains(hasAll.Operator.Text):
+                    Add(diagnostics, query, "KQLT003",
+                        $"'{hasAll.Operator.Text}' is not a supported Azure Monitor transformation string operator.",
+                        hasAll.Operator.TextStart, hasAll.Operator.Width);
+                    break;
+                case FunctionCallExpression call:
+                    var function = call.Name.SimpleName;
+                    if (!AzureMonitorTransformationFeatures.AllowedFunctions.Contains(function) &&
+                        !localFunctions.Contains(function))
+                        Add(diagnostics, query, "KQLT003",
+                            $"'{function}()' is not a supported Azure Monitor transformation scalar function.",
+                            call.TextStart, call.Width);
+                    break;
+            }
         });
-
-        foreach (Match match in UnsupportedStringOperator().Matches(searchable))
-            Add(diagnostics, query, "KQLT003",
-                $"'{match.Value}' is not a supported Azure Monitor transformation string operator.",
-                match.Index, match.Length);
-
-        var localFunctions = CollectLocalScalarFunctions(diagnostics, query, searchable);
-        foreach (Match match in FunctionCall().Matches(searchable))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var function = match.Groups["function"].Value;
-            if (AzureMonitorTransformationFeatures.AllowedFunctions.Contains(function) ||
-                AzureMonitorTransformationFeatures.ParenthesizedOperators.Contains(function) ||
-                localFunctions.Contains(function))
-                continue;
-            Add(diagnostics, query, "KQLT003",
-                $"'{function}()' is not a supported Azure Monitor transformation scalar function.",
-                match.Index, match.Length);
-        }
 
         foreach (var parse in ParseStatementInspector.Find(code.Syntax, cancellationToken))
         {
@@ -299,14 +313,18 @@ public sealed partial class AzureMonitorTransformationValidationService(
         SyntaxKind.FilterOperator,
     };
 
+    private static readonly IReadOnlySet<string> UnsupportedStringOperators = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "!in~", "in~", "contains_any", "has_all", "has_any",
+        "hasprefix", "hasprefix_cs", "hassuffix", "hassuffix_cs",
+        "notcontains", "notcontains_cs", "nothas", "nothas_cs",
+        "notstartswith", "notstartswith_cs", "notendswith", "notendswith_cs",
+    };
+
     private sealed record References(IReadOnlyList<string> Columns, IReadOnlyList<string> Functions);
 
     [GeneratedRegex("""@"(?:""|[^"])*"|@'(?:''|[^'])*'|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|//[^\r\n]*|/\*[\s\S]*?\*/""", RegexOptions.None, RegexTimeoutMilliseconds)]
     private static partial Regex Mask();
-    [GeneratedRegex(@"\b(?<function>[A-Za-z_]\w*)\s*\(", RegexOptions.None, RegexTimeoutMilliseconds)]
-    private static partial Regex FunctionCall();
     [GeneratedRegex(@"(?im)(?:^|;)\s*let\s+(?<name>[A-Za-z_]\w*)\s*=\s*\((?<parameters>[^)]*)\)\s*\{", RegexOptions.None, RegexTimeoutMilliseconds)]
     private static partial Regex LocalFunction();
-    [GeneratedRegex(@"(?i)(?:!in~|\bin~|\b(?:contains_any|has_all|has_any|hasprefix(?:_cs)?|hassuffix(?:_cs)?|notcontains(?:_cs)?|nothas(?:_cs)?|notstartswith(?:_cs)?|notendswith(?:_cs)?|search)\b)", RegexOptions.None, RegexTimeoutMilliseconds)]
-    private static partial Regex UnsupportedStringOperator();
 }
