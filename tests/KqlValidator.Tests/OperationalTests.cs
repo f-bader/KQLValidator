@@ -158,12 +158,46 @@ public sealed class OperationalTests
         Assert.True(state.IsLive);
     }
 
+    [Fact]
+    public async Task Non_deadline_operation_canceled_inside_analysis_propagates()
+    {
+        using var executor = Executor((_, _) => throw new OperationCanceledException("inner"), TimeSpan.FromSeconds(30));
+
+        await Assert.ThrowsAsync<OperationCanceledException>(
+            () => executor.ExecuteAsync(AnyRequest, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void Analysis_health_ignores_wall_clock_jumps()
+    {
+        var clock = new AdjustableTimeProvider();
+        var state = new AnalysisHealthState(clock);
+        var operation = state.Start();
+
+        clock.JumpWallClock(TimeSpan.FromMinutes(5));
+        Assert.True(state.IsReady);
+        Assert.True(state.IsLive);
+
+        state.Complete(operation);
+    }
+
     private sealed class AdjustableTimeProvider : TimeProvider
     {
         private DateTimeOffset now = DateTimeOffset.UnixEpoch;
+        private long timestamp;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override long GetTimestamp() => timestamp;
 
         public override DateTimeOffset GetUtcNow() => now;
 
-        public void Advance(TimeSpan duration) => now += duration;
+        public void Advance(TimeSpan duration)
+        {
+            now += duration;
+            timestamp += duration.Ticks;
+        }
+
+        public void JumpWallClock(TimeSpan duration) => now += duration;
     }
 }
