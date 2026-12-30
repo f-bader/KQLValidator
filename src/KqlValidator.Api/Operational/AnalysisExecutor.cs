@@ -4,7 +4,7 @@ using KqlValidator.Validation;
 
 namespace KqlValidator.Operational;
 
-public sealed class AnalysisExecutor
+public sealed class AnalysisExecutor : IDisposable
 {
     private readonly Func<ValidateRequest, CancellationToken, ValidationResponse> validate;
     private readonly Func<TransformationValidationRequest, CancellationToken, TransformationValidationResponse> validateTransformation;
@@ -52,6 +52,8 @@ public sealed class AnalysisExecutor
         this.analysisDeadline = analysisDeadline;
     }
 
+    public void Dispose() => concurrency.Dispose();
+
     public async Task<ValidationResponse> ExecuteAsync(ValidateRequest request, CancellationToken cancellationToken)
         => await ExecuteCoreAsync(token => validate(request, token), cancellationToken);
 
@@ -66,8 +68,8 @@ public sealed class AnalysisExecutor
     {
         var started = timeProvider.GetTimestamp();
         metrics.Request();
-        var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(analysisDeadline);
+        var timeout = new CancellationTokenSource(analysisDeadline, timeProvider);
+        var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
         Task<TResponse>? work = null;
 
         try
@@ -76,7 +78,6 @@ public sealed class AnalysisExecutor
             {
                 Interlocked.Decrement(ref queued);
                 metrics.QueueRejected();
-                metrics.Duration(timeProvider.GetElapsedTime(started));
                 throw new AnalysisQueueFullException();
             }
 
@@ -84,10 +85,9 @@ public sealed class AnalysisExecutor
             {
                 await concurrency.WaitAsync(deadline.Token);
             }
-            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
                 metrics.DeadlineExceeded();
-                metrics.Duration(timeProvider.GetElapsedTime(started));
                 throw new AnalysisDeadlineExceededException();
             }
             finally
@@ -95,57 +95,74 @@ public sealed class AnalysisExecutor
                 Interlocked.Decrement(ref queued);
             }
 
-            var operation = health.Start();
-            work = Task.Run(() =>
+            Guid operation = default;
+            var healthStarted = false;
+            try
             {
-                try { return analyze(deadline.Token); }
-                finally
+                operation = health.Start();
+                healthStarted = true;
+                work = Task.Run(() =>
                 {
+                    try { return analyze(deadline.Token); }
+                    finally
+                    {
+                        health.Complete(operation);
+                        concurrency.Release();
+                    }
+                }, CancellationToken.None);
+            }
+            catch
+            {
+                if (healthStarted)
                     health.Complete(operation);
-                    concurrency.Release();
-                }
-            }, CancellationToken.None);
+                concurrency.Release();
+                throw;
+            }
 
             try
             {
-                var response = await work.WaitAsync(deadline.Token);
-                metrics.Duration(timeProvider.GetElapsedTime(started));
-                return response;
+                return await work.WaitAsync(deadline.Token);
             }
-            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
                 metrics.DeadlineExceeded();
-                metrics.Duration(timeProvider.GetElapsedTime(started));
                 throw new AnalysisDeadlineExceededException();
             }
         }
         finally
         {
-            // The source is disposed only after both sides are done with the token: this
-            // method no longer awaits on it once the finally runs, and an abandoned work
-            // task keeps observing it until the task completes. Attaching the disposal
-            // continuation any earlier races a fast-failing worker against WaitAsync's
-            // token registration and turns the failure into an ObjectDisposedException.
-            // Observing completed.Exception also keeps the worker's cancellation from
+            metrics.Duration(timeProvider.GetElapsedTime(started));
+            // Both token sources are disposed only after both sides finish observing the token.
+            // Observing completed.Exception prevents an abandoned worker's cancellation from
             // surfacing as an unobserved task exception.
             if (work is null)
+            {
                 deadline.Dispose();
+                timeout.Dispose();
+            }
             else
+            {
                 _ = work.ContinueWith(
-                    completed => { _ = completed.Exception; deadline.Dispose(); },
+                    completed =>
+                    {
+                        _ = completed.Exception;
+                        deadline.Dispose();
+                        timeout.Dispose();
+                    },
                     CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            }
         }
     }
 }
 
 public sealed class AnalysisHealthState(TimeProvider timeProvider)
 {
-    private readonly ConcurrentDictionary<Guid, DateTimeOffset> active = new();
+    private readonly ConcurrentDictionary<Guid, long> active = new();
 
     public Guid Start()
     {
         var id = Guid.NewGuid();
-        active[id] = timeProvider.GetUtcNow();
+        active[id] = timeProvider.GetTimestamp();
         return id;
     }
 
@@ -157,8 +174,12 @@ public sealed class AnalysisHealthState(TimeProvider timeProvider)
 
     private bool IsBelow(TimeSpan threshold)
     {
-        var now = timeProvider.GetUtcNow();
-        return active.Values.All(started => now - started < threshold);
+        foreach (var (_, started) in active)
+        {
+            if (timeProvider.GetElapsedTime(started) >= threshold)
+                return false;
+        }
+        return true;
     }
 }
 
