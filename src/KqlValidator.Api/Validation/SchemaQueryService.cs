@@ -17,23 +17,24 @@ public sealed class SchemaQueryService
     }
 
     public ColumnRelationResponse GetRelations(KqlEnvironment environment, string table, string? column = null) =>
-        catalog.Relations.Get(catalog.Get(environment), table, column);
+        catalog.Relations.Get(GetSchema(environment), RequireValue(table, "table"), column);
 
     public StructuredListResponse ListStructures(KqlEnvironment environment, string? table, string? column, int limit, string? cursor) =>
-        catalog.Structures.List(catalog.Get(environment), table, column, limit, cursor);
+        catalog.Structures.List(GetSchema(environment), table, column, limit, cursor);
 
     public StructuredDetailResponse GetStructure(KqlEnvironment environment, string table, string column,
         IReadOnlyDictionary<string, string>? discriminators, bool includeExamples, int limit, string? cursor) =>
-        catalog.Structures.Get(catalog.Get(environment), table, column, discriminators, includeExamples, limit, cursor);
+        catalog.Structures.Get(GetSchema(environment), RequireValue(table, "table"), RequireValue(column, "column"), discriminators, includeExamples, limit, cursor);
 
     public IReadOnlyList<EnvironmentSummary> ListEnvironments() => catalog.List();
 
     public ColumnObservationResponse GetObservations(KqlEnvironment environment, string? table = null, string? column = null, string? path = null) =>
-        catalog.Observations.Get(catalog.Get(environment), table, column, path);
+        catalog.Observations.Get(GetSchema(environment), table, column, path);
 
     public SchemaTable? GetTable(KqlEnvironment environment, string table)
     {
-        var known = catalog.Get(environment).Tables.GetValueOrDefault(table);
+        var schema = GetSchema(environment);
+        var known = schema.Tables.GetValueOrDefault(RequireValue(table, "table"));
         if (known is null) return null;
         var observations = GetObservations(environment, known.Name).Items.ToLookup(e => e.Column, StringComparer.OrdinalIgnoreCase);
         return known with
@@ -44,12 +45,13 @@ public sealed class SchemaQueryService
     }
 
     public SchemaFunction? GetFunction(KqlEnvironment environment, string function) =>
-        catalog.Get(environment).Functions.GetValueOrDefault(function);
+        GetSchema(environment).Functions.GetValueOrDefault(RequireValue(function, "function"));
 
     public SchemaSearchResponse Search(KqlEnvironment environment, string? query, string? kind, int limit, string? cursor)
     {
         limit = Math.Clamp(limit, 1, 100);
         var offset = DecodeCursor(cursor);
+        _ = GetSchema(environment);
         var index = indexes[environment];
 
         // Kinds concatenate in ordinal kind order (column, function, table) so the
@@ -102,6 +104,16 @@ public sealed class SchemaQueryService
         }
         catch (FormatException) { return 0; }
     }
+
+    private EnvironmentSchema GetSchema(KqlEnvironment environment) =>
+        Enum.IsDefined(environment)
+            ? catalog.Get(environment)
+            : throw new RequestValidationException("environment", "environment must be xdr, sentinel, or unified.");
+
+    private static string RequireValue(string? value, string field) =>
+        value is null
+            ? throw new RequestValidationException(field, $"{field} is required.")
+            : value;
 
     private static string EncodeCursor(int value) => Convert.ToBase64String(Encoding.UTF8.GetBytes(value.ToString()));
 }

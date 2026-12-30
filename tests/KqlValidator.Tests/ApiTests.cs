@@ -191,6 +191,30 @@ public sealed class ApiTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Fact]
+    public async Task Numeric_route_environment_and_omitted_validate_enums_return_bad_request()
+    {
+        var token = TestContext.Current.CancellationToken;
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/v1/environments/0/schema?query=Device", token)).StatusCode);
+
+        using var missingEnv = new StringContent(
+            """{"query":"DeviceEvents","profile":"general"}""",
+            System.Text.Encoding.UTF8,
+            "application/json");
+        using var missingProfile = new StringContent(
+            """{"query":"DeviceEvents","environment":"xdr"}""",
+            System.Text.Encoding.UTF8,
+            "application/json");
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync("/api/v1/validate", missingEnv, token)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync("/api/v1/validate", missingProfile, token)).StatusCode);
+
+        var schemas = factory.Services.GetRequiredService<SchemaQueryService>();
+        Assert.Throws<RequestValidationException>(() => schemas.Search((KqlEnvironment)99, null, null, 10, null));
+        Assert.Throws<RequestValidationException>(() => schemas.GetTable(KqlEnvironment.Xdr, null!));
+        Assert.Throws<RequestValidationException>(() => schemas.GetFunction(KqlEnvironment.Xdr, null!));
+    }
+
+    [Fact]
     public async Task Rate_limit_uses_trusted_forwarded_client_and_exempts_health()
     {
         using var configured = factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>

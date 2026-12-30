@@ -26,8 +26,8 @@ public enum DiagnosticSeverity { Error = 0, Warning = 1, Information = 2 }
 
 public sealed record ValidateRequest(
     [property: Required, MaxLength(65_536)] string Query,
-    KqlEnvironment Environment,
-    LintProfile Profile,
+    [property: JsonRequired] KqlEnvironment Environment,
+    [property: JsonRequired] LintProfile Profile,
     ValidationExtensions? Extensions = null,
     KqlTarget? Target = null,
     LintOptions? Lint = null);

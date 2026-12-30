@@ -312,8 +312,24 @@ app.MapGet("/robots.txt", () => Results.Text(
 
 app.Run();
 
-static bool TryEnvironment(string value, out KqlEnvironment environment) =>
-    Enum.TryParse(value, ignoreCase: true, out environment) && Enum.IsDefined(environment);
+static bool TryEnvironment(string value, out KqlEnvironment environment)
+{
+    switch (value.Trim().ToLowerInvariant())
+    {
+        case "xdr":
+            environment = KqlEnvironment.Xdr;
+            return true;
+        case "sentinel":
+            environment = KqlEnvironment.Sentinel;
+            return true;
+        case "unified":
+            environment = KqlEnvironment.Unified;
+            return true;
+        default:
+            environment = default;
+            return false;
+    }
+}
 
 static IResult UnknownEnvironment() =>
     Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "Unknown environment",
