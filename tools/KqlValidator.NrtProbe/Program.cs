@@ -36,13 +36,18 @@ internal static class ProbeProgram
                 var baseline = JsonSerializer.Deserialize<NrtFeatureSnapshot>(
                     File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Schemas", "defender-nrt-overrides.json")), DefenderNrtFeatures.JsonOptions)!;
                 Directory.CreateDirectory(args[1]);
-                foreach (var batch in batches.Where(b => ProbeReport.Healthy(b, manifest)).DistinctBy(b => (b.RunId, b.GroupId)))
+                foreach (var item in batches.Where(b => ProbeReport.Healthy(b, manifest))
+                    .Select(b =>
+                    {
+                        ProbeReport.TryNormalizeRunId(b.RunId, out var runId);
+                        ProbeReport.TryParseGroupId(b.GroupId, out var group);
+                        return (Batch: b, RunId: runId, Group: group);
+                    })
+                    .DistinctBy(x => (x.RunId, x.Group)))
                 {
-                    if (!int.TryParse(batch.GroupId, out var group) || group < 0)
-                        throw new InvalidDataException("A probe batch has an invalid group identifier.");
-                    var directory = Path.Combine(args[1], "evidence", batch.RunId);
+                    var directory = Path.Combine(args[1], "evidence", item.RunId);
                     Directory.CreateDirectory(directory);
-                    File.WriteAllText(Path.Combine(directory, $"batch-{batch.GroupId}.json"), JsonSerializer.Serialize(batch, DefenderNrtFeatures.JsonOptions));
+                    File.WriteAllText(Path.Combine(directory, $"batch-{item.Group}.json"), JsonSerializer.Serialize(item.Batch, DefenderNrtFeatures.JsonOptions));
                 }
                 File.WriteAllText(Path.Combine(args[1], "report.json"), JsonSerializer.Serialize(new
                 {
