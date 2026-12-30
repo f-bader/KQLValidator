@@ -33,18 +33,18 @@ public sealed class SchemaCatalog
             unified = Apply(unified, overlay.Environments.GetValueOrDefault(KqlEnvironment.Unified));
             schemas = new Dictionary<KqlEnvironment, EnvironmentSchema>
             {
-                [KqlEnvironment.Xdr] = xdr,
-                [KqlEnvironment.Sentinel] = sentinel,
-                [KqlEnvironment.Unified] = unified,
+                [KqlEnvironment.Xdr] = FinalizeSchema(xdr),
+                [KqlEnvironment.Sentinel] = FinalizeSchema(sentinel),
+                [KqlEnvironment.Unified] = FinalizeSchema(unified),
             };
         }
         else
         {
             schemas = new Dictionary<KqlEnvironment, EnvironmentSchema>
             {
-                [KqlEnvironment.Xdr] = xdr,
-                [KqlEnvironment.Sentinel] = sentinel,
-                [KqlEnvironment.Unified] = Merge(xdr, sentinel),
+                [KqlEnvironment.Xdr] = FinalizeSchema(xdr),
+                [KqlEnvironment.Sentinel] = FinalizeSchema(sentinel),
+                [KqlEnvironment.Unified] = FinalizeSchema(Merge(xdr, sentinel)),
             };
         }
         ActionTypes = LoadActionTypes(schemaDirectory);
@@ -108,7 +108,7 @@ public sealed class SchemaCatalog
         }
 
         var functions = BuiltInFunctions().ToDictionary(x => x.Name, StringComparer.OrdinalIgnoreCase);
-        return CreateSchema("xdr", tables, functions);
+        return CreateDraftSchema("xdr", tables, functions);
     }
 
     private static EnvironmentSchema BuildSentinel(string schemaDirectory)
@@ -134,7 +134,7 @@ public sealed class SchemaCatalog
         var functions = LoadFunctionSnapshot("sentinel-native-functions.json", schemaDirectory);
         foreach (var function in SentinelNativeFunctions.Create())
             functions[function.Key] = function.Value;
-        return CreateSchema("sentinel", tables, functions);
+        return CreateDraftSchema("sentinel", tables, functions);
     }
 
     private static EnvironmentSchema Merge(EnvironmentSchema xdr, EnvironmentSchema sentinel)
@@ -154,7 +154,7 @@ public sealed class SchemaCatalog
         var functions = new Dictionary<string, SchemaFunction>(sentinel.Functions, StringComparer.OrdinalIgnoreCase);
         foreach (var function in xdr.Functions)
             functions[function.Key] = function.Value;
-        return CreateSchema("unified", tables, functions);
+        return CreateDraftSchema("unified", tables, functions);
     }
 
     private static EnvironmentSchema Apply(EnvironmentSchema schema, CatalogSection? overlay)
@@ -186,14 +186,17 @@ public sealed class SchemaCatalog
                 throw new InvalidDataException($"Overlay function '{function.Name}' collides with a table of the same name in '{schema.Name}'.");
             functions[function.Name] = function;
         }
-        return CreateSchema(schema.Name, tables, functions);
+        return CreateDraftSchema(schema.Name, tables, functions);
     }
 
-    private static EnvironmentSchema CreateSchema(
+    private static EnvironmentSchema CreateDraftSchema(
         string name,
         IReadOnlyDictionary<string, SchemaTable> tables,
         IReadOnlyDictionary<string, SchemaFunction> functions) =>
-        new(name, ContentVersion(name, tables, functions), tables, functions);
+        new(name, string.Empty, tables, functions);
+
+    private static EnvironmentSchema FinalizeSchema(EnvironmentSchema schema) =>
+        schema with { Version = ContentVersion(schema.Name, schema.Tables, schema.Functions) };
 
     private static string ContentVersion(
         string name,
@@ -282,7 +285,8 @@ public sealed class SchemaCatalog
 
         try
         {
-            using var document = JsonDocument.Parse(File.ReadAllText(path));
+            using var stream = File.OpenRead(path);
+            using var document = JsonDocument.Parse(stream);
             var root = document.RootElement;
             var sourceTables = root.ValueKind == JsonValueKind.Array ? root : root.GetProperty("tables");
             foreach (var table in sourceTables.EnumerateArray())
@@ -317,7 +321,8 @@ public sealed class SchemaCatalog
 
         try
         {
-            using var document = JsonDocument.Parse(File.ReadAllText(path));
+            using var stream = File.OpenRead(path);
+            using var document = JsonDocument.Parse(stream);
             if (!document.RootElement.TryGetProperty("functions", out var sourceFunctions) || sourceFunctions.ValueKind != JsonValueKind.Array)
                 return functions;
             foreach (var source in sourceFunctions.EnumerateArray())
@@ -353,7 +358,8 @@ public sealed class SchemaCatalog
 
         try
         {
-            using var document = JsonDocument.Parse(File.ReadAllText(path));
+            using var stream = File.OpenRead(path);
+            using var document = JsonDocument.Parse(stream);
             var root = document.RootElement;
             var tables = root.ValueKind == JsonValueKind.Array ? root : root.GetProperty("tables");
             foreach (var table in tables.EnumerateArray())
